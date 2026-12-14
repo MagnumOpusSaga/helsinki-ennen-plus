@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Helsinki ennen plus – kuvakartta ja lehtiotteet</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.css">
+<style>
+:root{--bg:#14110f;--panel:#1d1915;--ink:#f1eadf;--mute:#a79c8b;--acc:#e0a24a;--line:#3a332b}
+*{box-sizing:border-box}html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,Segoe UI,Roboto,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line)}
+h1{font:600 18px Georgia,serif;margin:0;color:var(--acc);letter-spacing:.3px}h1 small{font:12px system-ui;color:var(--mute);margin-left:6px}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.chip{background:#2a241d;color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:3px 10px;cursor:pointer;font-size:13px}
+.chip.on{background:var(--acc);color:#1a1209;border-color:var(--acc);font-weight:600}
+input,button{font:inherit}
+.q{display:flex;gap:4px}.q input{background:#0f0d0b;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:4px 8px;width:170px}
+.q button,.btn{background:#2a241d;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:4px 10px;cursor:pointer}
+.btn.pri{background:var(--acc);color:#1a1209;border-color:var(--acc);font-weight:600}
+#wrap{display:flex;height:calc(100% - 88px);min-height:300px}
+#mapbox{position:relative;flex:1;min-width:0}#map{position:absolute;inset:0;background:#222}
+#status{position:absolute;left:10px;bottom:10px;z-index:900;background:rgba(20,17,15,.9);padding:4px 10px;border-radius:12px;font-size:12px;color:var(--mute)}
+#tog{position:absolute;right:10px;top:10px;z-index:900}
+#gal{position:absolute;inset:0;z-index:850;background:var(--bg);overflow:auto;padding:10px;display:none;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;align-content:start}
+#gal.on{display:grid}#gal figure{margin:0;cursor:pointer;background:var(--panel);border-radius:6px;overflow:hidden}
+#gal img{width:100%;height:120px;object-fit:cover;display:block}#gal figcaption{font-size:12px;padding:4px 6px;color:var(--mute)}
+aside{width:400px;max-width:100%;background:var(--panel);border-left:1px solid var(--line);overflow:auto;padding:12px}
+aside h2{font:600 15px Georgia,serif;color:var(--acc);margin:14px 0 6px}aside img.big{width:100%;border-radius:6px;background:#000;display:block}
+.meta{color:var(--mute);font-size:13px}.meta a,.clip a,footer a{color:var(--acc)}
+.clip{border-top:1px solid var(--line);padding:7px 0;font-size:13.5px}.clip b{color:var(--ink)}.clip .d{color:var(--mute);font-size:12px}mark{background:#6b4d1a;color:#fff;padding:0 2px;border-radius:2px}
+.nav{display:flex;gap:6px;margin:8px 0}
+.ph{width:56px;height:56px;border:2px solid #fff;border-radius:6px;background:#000 center/cover;box-shadow:0 1px 5px #000a;position:relative}
+.ph span{position:absolute;bottom:-1px;left:0;right:0;background:rgba(0,0,0,.65);color:#fff;font:10px system-ui;text-align:center}
+.cl{width:44px;height:44px;border-radius:50%;background:var(--acc);color:#1a1209;font-weight:700;display:flex;align-items:center;justify-content:center;border:3px solid #fff;box-shadow:0 1px 5px #000a}
+#hist{display:flex;align-items:flex-end;gap:3px;height:54px;margin:6px 0}#hist div{flex:1;background:#3a2f1f;border-radius:2px 2px 0 0;position:relative;cursor:pointer;min-height:2px}#hist div.on{background:var(--acc)}#hist span{position:absolute;bottom:-15px;left:-2px;font-size:9px;color:var(--mute)}#sug{margin:4px 0}
+#lb{position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.92);display:none;flex-direction:column;align-items:center;padding:10px}
+#lb.on{display:flex}#lb .bar{color:var(--ink);font-size:13px;margin-bottom:8px;text-align:center}#lb .sc{overflow:auto;max-width:100%;flex:1}#lb img{max-width:none;width:min(1100px,96vw);background:#fff;display:block;margin:0 auto}
+.clip .th{float:left;width:78px;margin:0 10px 4px 0;border-radius:3px;border:1px solid var(--line);cursor:zoom-in;background:#ddd}.clip:after{content:'';display:block;clear:both}
+.ba{display:flex;gap:6px;margin:8px 0}.ba figure{flex:1;margin:0;position:relative;cursor:zoom-in}.ba img{width:100%;display:block;border-radius:4px;background:#333;min-height:60px}
+.ba figure:after{content:'';position:absolute;left:50%;top:50%;width:12px;height:12px;margin:-8px 0 0 -8px;border:2px solid #ff3b30;border-radius:50%;box-shadow:0 0 0 1px #fff}
+.ba figcaption{font-size:11px;color:var(--mute);margin-top:2px}
+.ph.p-d{border-color:#ff5a4d}.ph.p-n{border-color:#ffb02e}.ph.p-a,.ph.p-k{border-color:#4cd964}
+.leaflet-marker-draggable .ph{cursor:move;outline:2px dashed #4cd964;outline-offset:2px}
+.leg{font-size:12px;color:var(--mute);margin-top:6px}.leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 3px 0 8px;vertical-align:-1px}
+.pin{width:30px;height:40px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.5))}.pin svg{display:block}
+.leaflet-tooltip.tt{background:#1d1915;color:#f1eadf;border:1px solid #3a332b;padding:4px;max-width:190px;white-space:normal;font-size:12px}.leaflet-tooltip.tt img{width:180px;display:block;border-radius:3px;margin-bottom:3px}
+.leaflet-tooltip.tt:before{display:none}
+footer{font-size:11px;color:var(--mute);margin-top:16px}
+@media(max-width:800px){#wrap{flex-direction:column}aside{width:100%;height:46%;border-left:0;border-top:1px solid var(--line)}header{padding:6px}.q input{width:120px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+<h1>Helsinki ennen plus<small>vanhat kuvat + vanhat lehdet</small></h1>
+<div class="chips" id="chips"></div>
+<select id="bm" class="btn" title="Vanha kartta tai ilmakuva taustalle" style="max-width:190px"></select><input id="op" type="range" min="0" max="1" step="0.05" value="0.8" title="Vanhan kartan peittävyys" style="width:80px"><button class="btn" id="play" type="button">▶ Aikakone</button><form class="q" id="fy"><input id="y1" type="number" min="1850" max="1979" placeholder="alkaen" style="width:75px"><input id="y2" type="number" min="1850" max="1979" placeholder="asti" style="width:75px"><button>Vuodet</button></form><button class="btn" id="rnd" type="button">Yllätä minut</button><form class="q" id="fa"><input id="addr" placeholder="Osoite, esim. Esplanadi 5"><button>Hae</button></form>
+<form class="q" id="fk"><input id="kw" placeholder="Hae kuvista (esim. tori)"><button>Hae</button></form>
+</header>
+<div id="wrap">
+<div id="mapbox"><div id="map"></div><div id="status">Ladataan…</div><button class="btn" id="tog">Galleria</button><button class="btn" id="mv" style="position:absolute;right:10px;top:86px;z-index:900;white-space:nowrap">Siirtotila: pois</button><button class="btn" id="cor" style="position:absolute;right:10px;top:124px;z-index:900;white-space:nowrap">Kopioi korjaukset (0)</button><label class="btn" id="hk" style="top:48px;position:absolute;right:10px;z-index:900;white-space:nowrap"><input type="checkbox" id="onlyhkm" checked> Vain Helsingin kaupunginmuseo</label><div id="gal"></div></div>
+<aside id="side">
+<div id="detail"><p class="meta">Valitse vuosikymmen ja klikkaa kuvaa kartalla. Kameramerkin kärki on kuvan paikka. Merkin väri kertoo tarkkuuden: harmaa = vain kaupunginosa, punainen = Finnan koordinaatti, oranssi = paikannimen mukaan, vihreä = osoite tai käsin korjattu. Väärän paikan voi korjata kuvan tiedoista (Aseta paikka kartalta) tai Siirtotilassa. Kuvat haetaan kartan näkyvältä alueelta Finnasta (Helsingin kaupunginmuseo ja muut arkistot).</p></div>
+<h2>Lehdissä samalta ajalta</h2>
+<form class="q" id="fl" style="margin-bottom:6px"><input id="lterm" value="Kauppatori" placeholder="Paikka tai sana, esim. Kaivopuisto" style="width:230px"><button>Hae</button></form>
+<div id="sug" class="meta"></div><div id="hist"></div><div class="meta" id="lmeta" style="margin-top:14px">Haku kohdistuu valittuun vuosikymmeneen; mukana suomen- ja ruotsinkieliset lehdet (Kansalliskirjasto, 1860–1939). Pikkukuvaa klikkaamalla sivu aukeaa suurena. Palkit näyttävät sanan osumat vuosikymmenittäin, klikkaa palkkia. Kuvan valinta ehdottaa hakusanan.</div>
+<div id="clips"></div>
+<footer>Kuvat: <a href="https://www.finna.fi/">Finna</a>, pääosin <a href="https://hkm.finna.fi/">Helsingin kaupunginmuseo</a> ja muut arkistot; lisenssi (CC BY 4.0 / PDM / muu) näkyy jokaisessa kuvassa, kunnioita sitä. Lehdet: <a href="https://digi.kansalliskirjasto.fi/">Kansalliskirjaston digi</a> (Korp, Kielipankki). Kartta: © OpenStreetMap, Esri.</footer>
+</aside>
+<div id="lb"><div class="bar"><span id="lbt"></span> · <a id="lbl" href="#" style="color:var(--acc)">Avaa Digissä</a> · <button class="btn" id="lbx">Sulje (Esc)</button></div><div class="sc"><img id="lbi" alt=""></div></div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
+<script>
+const F='https://api.finna.fi/v1/search',FB='https://www.finna.fi',KORP='https://www.kielipankki.fi/korp/api8/query';
+const DEC=[[1850,1899,'–1899'],[1900,1909,'1900'],[1910,1919,'1910'],[1920,1929,'1920'],[1930,1939,'1930'],[1940,1949,'1940'],[1950,1959,'1950'],[1960,1969,'1960'],[1970,1979,'1970'],[1850,1979,'Kaikki']];
+let yr=null,dec=1,kw='',recs=[],cur=-1,seq=0,timer;
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const map=L.map('map',{zoomControl:true}).setView([60.1699,24.9384],14);
+const osm=L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',{maxZoom:19,subdomains:'abcd',attribution:'© OpenStreetMap, © CARTO'}).addTo(map);
+const sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Esri'});
+L.control.layers({'Kartta':osm,'Ilmakuva (nyt)':sat},null,{position:'topleft'}).addTo(map);
+const cg=L.markerClusterGroup({maxClusterRadius:55,iconCreateFunction:c=>L.divIcon({html:'<div class="cl">'+c.getChildCount()+'</div>',className:'',iconSize:[44,44]})}).addTo(map);
+$('#chips').innerHTML=DEC.map((d,i)=>`<span class="chip${i==dec?' on':''}" data-i="${i}">${d[2]}</span>`).join('');
+$('#chips').onclick=e=>{const i=e.target.dataset.i;if(i==null)return;setTimeout(setBm,0);dec=+i;yr=null;$('#y1').value=$('#y2').value='';document.querySelectorAll('.chip').forEach((c,j)=>c.classList.toggle('on',j==dec));load();if(cur<0)lehdet()};
+$('#fk').onsubmit=e=>{e.preventDefault();kw=$('#kw').value.trim();load()};
+$('#fa').onsubmit=async e=>{e.preventDefault();const q=$('#addr').value.trim();if(!q)return;
+ try{const r=await (await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q='+encodeURIComponent(q+', Helsinki'))).json();
+ if(r[0]){map.setView([+r[0].lat,+r[0].lon],17);L.popup().setLatLng([+r[0].lat,+r[0].lon]).setContent(esc(r[0].display_name)).openOn(map)}else status('Osoitetta ei löytynyt')}catch(_){status('Osoitehaku ei onnistunut')}};
+$('#onlyhkm').onchange=load;$('#tog').onclick=()=>{const g=$('#gal');g.classList.toggle('on');$('#tog').textContent=g.classList.contains('on')?'Kartta':'Galleria'};
+map.on('moveend',()=>{clearTimeout(timer);timer=setTimeout(load,500)});
+function status(t){$('#status').textContent=t}
+function pt(r){for(const g of r.geoLocations||[]){const m=/^POINT\s*\(\s*([\d.\-]+)\s+([\d.\-]+)\s*\)/.exec(g);if(m)return[+m[2],+m[1]]}return null}
+const img=(r,s)=>r.images&&r.images[0]?FB+r.images[0].replace('size=large','size='+s):'';
+async function load(){
+ const my=++seq,b=map.getBounds(),[a,z]=yr||[DEC[dec][0],DEC[dec][1]];status('Haetaan kuvia…');
+ const base=F+'?type=AllFields&lookfor='+encodeURIComponent(kw)+'&filter[]=online_boolean:1&filter[]=format:"0/Image/"'+($('#onlyhkm').checked?'&filter[]=building:"0/HKM/"':'')+
+ '&filter[]='+encodeURIComponent(`search_daterange_mv:"[${a} TO ${z}]"`)+'&filter[]='+encodeURIComponent(`location_geo:"intersects(ENVELOPE(${b.getWest()},${b.getEast()},${b.getNorth()},${b.getSouth()}))"`)+
+ '&limit=100&sort=relevance&'+['title','id','year','geoLocations','images','imageRights','nonPresenterAuthors','buildings'].map(f=>'field[]='+f).join('&');
+ const out=[];let total=0;
+ try{for(let p=1;p<=4;p++){const j=await (await fetch(base+'&page='+p)).json();if(my!=seq)return;total=j.resultCount||0;
+  for(const r of j.records||[]){const c=pt(r);if(c&&r.images&&r.images.length&&!/muotokuva|ateljeekuva|henkilökuva|porträtt/i.test(r.title||'')){r._c=c;out.push(r)}}
+  if(!j.records||j.records.length<100)break}}catch(e){status('Finna ei vastannut ('+(e&&e.message||e)+'). Avaa tiedosto oikeassa selaimessa (Chrome, Safari, Firefox), ei Clauden esikatselussa.');return}
+ recs=out.sort((x,y)=>(+x.year||0)-(+y.year||0));cur=-1;prepare(recs);draw();status(`${recs.length} kuvaa kartalla (${total} osumaa alueella)`);refine(my)}
+
+function pick(r){map.setView(r._c,Math.max(map.getZoom(),18));status('Klikkaa kartalta kohta, josta kuva on otettu tai jota se esittää');map.getContainer().style.cursor='crosshair';
+ map.once('click',e=>{map.getContainer().style.cursor='';r._c=[e.latlng.lat,e.latlng.lng];r._prec='k';COR[r.id]=[+e.latlng.lat.toFixed(6),+e.latlng.lng.toFixed(6)];saveCor();r._m.setLatLng(r._c);r._m.setIcon(icon(r));locLabel(r);cg.refreshClusters();status('Paikka tallennettu selaimeen')})}
+const PL={d:'kaupunginosan keskipiste (Finna, epätarkka)',f:'Finnan koordinaatti',n:'paikannimen mukaan (OpenStreetMap)',a:'osoitteen mukaan (OpenStreetMap)',k:'käsin korjattu'};
+let dragOn=false,COR={};try{COR=JSON.parse(localStorage.getItem('hep_cor')||'{}')}catch(_){}
+function saveCor(){try{localStorage.setItem('hep_cor',JSON.stringify(COR))}catch(_){}$('#cor').textContent='Kopioi korjaukset ('+Object.keys(COR).length+')'}
+const PC={d:'#8f949a',f:'#d62d20',n:'#f39c12',a:'#27ae60',k:'#27ae60'};
+function icon(r){const c=PC[r._prec||'d'];return L.divIcon({className:'',iconSize:[30,40],iconAnchor:[15,40],tooltipAnchor:[14,-24],html:`<div class="pin" title=""><svg viewBox="0 0 30 40" width="30" height="40"><path d="M15 39C15 39 2 24 2 14.5C2 7 7.8 1.5 15 1.5S28 7 28 14.5C28 24 15 39 15 39Z" fill="${c}" stroke="#fff" stroke-width="1.6"${r._prec==='d'?' fill-opacity=".8"':''}/><rect x="8" y="10.5" width="14" height="9.5" rx="1.6" fill="#fff"/><rect x="11.5" y="8.8" width="5" height="2.6" rx=".8" fill="#fff"/><circle cx="15" cy="15.2" r="3.1" fill="${c}"/></svg></div>`})}
+function locLabel(r){const e=$('#ploc');if(e&&recs[cur]===r)e.textContent=PL[r._prec||'d']}
+function prepare(list){const k={};list.forEach(r=>{const g=r._c.join();k[g]=(k[g]||0)+1});list.forEach(r=>{if(COR[r.id]){r._c=COR[r.id];r._prec='k'}else r._prec=k[r._c.join()]>=3?'d':'f'})}
+$('#mv').onclick=()=>{dragOn=!dragOn;$('#mv').textContent='Siirtotila: '+(dragOn?'päällä':'pois');status(dragOn?'Vedä kuva oikeaan paikkaan, tallentuu selaimeen':'');draw()};
+$('#cor').onclick=async()=>{const t=JSON.stringify(COR);try{await navigator.clipboard.writeText(t);status('Korjaukset kopioitu leikepöydälle')}catch(_){status('Kopiointi ei onnistunut: '+t.slice(0,80))}};
+saveCor();
+function cands(r){const t=(r.title||'').replace(/\([^)]*\)/g,' '),o=[];const a=/([A-ZÅÄÖ][\wåäöÅÄÖ-]*(?:katu|tie|kuja|tori|puisto|aukio|ranta|väylä|polku|silta|bulevardi|esplanadi|gatan|vägen)\w*)\s+(\d+\w?)/i.exec(t);if(a)o.push([a[1]+' '+a[2]+', Helsinki','a']);
+ t.split(/[,;]| ja | nähtynä | taustalla | kohti | edessä | takana /i).map(x=>x.trim()).filter(x=>/[A-ZÅÄÖ][a-zåäö]{3,}/.test(x)).slice(0,3).forEach(x=>o.push([x.split(/\s+/).slice(0,5).join(' ')+', Helsinki','n']));return o.slice(0,3)}
+const GC=(()=>{try{return JSON.parse(localStorage.getItem('hep_geo')||'{}')}catch(_){return{}}})();let lastNet=0;
+const BAD=new Set(['city','suburb','quarter','neighbourhood','city_district','municipality','state','county','country','postcode','district','borough','region']);
+const dist=(a,b)=>Math.hypot((a[0]-b[0])*111,(a[1]-b[1])*55);
+async function geo(q){if(q in GC)return GC[q];const w=lastNet+1100-Date.now();if(w>0)await new Promise(r=>setTimeout(r,w));lastNet=Date.now();
+ let v=0;try{const j=await (await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&viewbox=24.80,60.30,25.25,60.10&bounded=1&addressdetails=0&q='+encodeURIComponent(q))).json();const x=j[0];if(x&&!BAD.has(x.addresstype||x.type))v=[+x.lat,+x.lon]}catch(_){return null}
+ GC[q]=v;try{localStorage.setItem('hep_geo',JSON.stringify(GC))}catch(_){}return v}
+async function refine(my){const todo=recs.filter(r=>r._prec==='d');let n=0;for(const r of todo){if(my!=seq)return;n++;status(`Tarkennetaan paikkoja ${n}/${todo.length}…`);
+  for(const [q,k] of cands(r)){const g=await geo(q);if(my!=seq)return;if(g&&dist(g,r._c)<1.5){r._c=g;r._prec=k;r._m.setLatLng(g);r._m.setIcon(icon(r));locLabel(r);break}}}
+ if(my==seq){cg.refreshClusters();status(`${recs.length} kuvaa kartalla. Harmaa = vain kaupunginosa, oranssi = paikannimi, vihreä = osoite tai käsin korjattu`)}}
+function draw(){cg.clearLayers();$('#gal').innerHTML='';
+ recs.forEach((r,i)=>{
+  const m=L.marker(r._c,{icon:icon(r),draggable:dragOn});r._m=m;m.bindTooltip(`<img src="${img(r,'medium')}" alt="">${esc(r.year||'')} ${esc(r.title||'')}`,{className:'tt',direction:'right',opacity:1});m.on('dragend',ev=>{const p=ev.target.getLatLng();r._c=[p.lat,p.lng];r._prec='k';COR[r.id]=[+p.lat.toFixed(6),+p.lng.toFixed(6)];saveCor();m.setIcon(icon(r));locLabel(r)});
+  m.on('click',()=>show(i));cg.addLayer(m);
+  const f=document.createElement('figure');f.innerHTML=`<img loading="lazy" src="${img(r,'small')}" alt=""><figcaption>${esc(r.year||'')} ${esc(r.title||'')}</figcaption>`;f.onclick=()=>{show(i);if($('#gal').classList.contains('on'))$('#tog').click()};$('#gal').appendChild(f)})}
+function show(i){cur=i;const r=recs[i],au=(r.nonPresenterAuthors||[]).map(a=>a.name).join(', '),org=r.buildings&&r.buildings[0]?r.buildings[0].translated:'',rt=r.imageRights||{};
+ $('#detail').innerHTML=`<img class="big" src="${img(r,'large')}" alt="${esc(r.title)}">
+ <h2 style="margin-top:8px">${esc(r.title)}</h2>
+ <div class="meta">${esc(r.year||'')}${au?' · '+esc(au):''}${org?' · '+esc(org):''}<br>Sijainti: <span id="ploc">${PL[r._prec||'d']}</span><br>Lisenssi: ${rt.link?`<a href="${esc(rt.link)}">${esc(rt.copyright)}</a>`:esc(rt.copyright||'katso Finna')} · <a href="${FB}/Record/${encodeURIComponent(r.id)}">Finnassa</a></div>
+ ${beforeAfter(r)}
+ <div class="nav"><button class="btn" id="pv">← Edellinen</button><button class="btn" id="nx">Seuraava →</button><button class="btn" id="zm">Kartalle</button><button class="btn" id="pk">Aseta paikka kartalta</button></div>`;
+ $('#pv').onclick=()=>show((cur+recs.length-1)%recs.length);$('#nx').onclick=()=>show((cur+1)%recs.length);$('#pk').onclick=()=>pick(r);$('#zm').onclick=()=>map.setView(r._c,Math.max(map.getZoom(),17));
+ const g=guess(r.title);$('#lterm').value=g;const y=+r.year;if(g)lehdet(y?[y-3,y+3]:null)}
+document.addEventListener('keydown',e=>{if(cur<0||/INPUT/.test(e.target.tagName))return;if(e.key=='ArrowRight')show((cur+1)%recs.length);if(e.key=='ArrowLeft')show((cur+recs.length-1)%recs.length)});
+const STOP=new Set('ja,kuva,kuvia,näkymä,maisema,rakennus,rakennukset,talo,talot,katu,kadun,henkilö,muotokuva,ateljeekuva'.split(','));
+function guess(t){const w=(t||'').split(/[\s,;.()]+/).filter(x=>/^[A-ZÅÄÖ][a-zåäö-]{3,}/.test(x)&&!STOP.has(x.toLowerCase()));return w[0]||''}
+$('#fl').onsubmit=e=>{e.preventDefault();lehdet()};
+async function lehdet(range){const term=$('#lterm').value.trim();const box=$('#clips'),meta=$('#lmeta');box.innerHTML='';
+ if(!term){meta.textContent='Kirjoita paikka tai sana.';return}
+ let [a,z]=range||yr||[DEC[dec][0],DEC[dec][1]];a=Math.max(1860,a);z=Math.min(1939,z);
+ if(a>z){meta.textContent='Lehtiaineisto Kansalliskirjastossa on avoimena vuoteen 1939 asti. Valitse varhaisempi vuosikymmen.';return}
+ if(z-a>12){z=a+12}
+ const cs=[];for(let y=a;y<=z;y++){cs.push('KLK_FI_V2_'+y);if(y>=1870)cs.push('KLK_SV_V2_'+y)}meta.textContent=`Haetaan "${term}" lehdistä ${a}–${z}…`;
+ const t=term.replace(/[.*+?^$(){}|[\]\\"]/g,'\\$&');
+ const p=new URLSearchParams({corpus:cs.join(','),cqp:`[word="${t}.*" %c]`,start:0,end:11,default_context:'1 sentence',default_within:'sentence',show_struct:'text_binding_id,text_page_no,text_datefrom,text_issue_title',random_seed:'7'});
+ try{const j=await (await fetch(KORP,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:p})).json();
+  if(j.ERROR){meta.textContent='Lehtihaku epäonnistui: '+(j.ERROR.value||'virhe');return}
+  meta.textContent=`${j.hits} osumaa vuosina ${a}–${z}. Näytetään ${Math.min(12,j.hits)}.`;histo(term);
+  box.innerHTML=(j.kwic||[]).map(x=>{const s=x.structs,d=s.text_datefrom||'',ds=d.slice(6,8).replace(/^0/,'')+'.'+d.slice(4,6).replace(/^0/,'')+'.'+d.slice(0,4);
+   const w=x.tokens.map((k,i)=>i>=x.match.start&&i<x.match.end?'<mark>'+esc(k.word)+'</mark>':esc(k.word)).join(' ');
+   const DG='https://digi.kansalliskirjasto.fi/sanomalehti/binding/'+encodeURIComponent(s.text_binding_id);return `<div class="clip"><img class="th" loading="lazy" alt="Sivu" src="${DG}/thumbnail/${encodeURIComponent(s.text_page_no)}" data-b="${esc(s.text_binding_id)}" data-p="${esc(s.text_page_no)}" data-t="${esc(s.text_issue_title)} ${esc(ds)} s. ${esc(s.text_page_no)}"><div class="d">${ds} · ${esc(s.text_issue_title)} s. ${esc(s.text_page_no)} · <a href="https://digi.kansalliskirjasto.fi/sanomalehti/binding/${encodeURIComponent(s.text_binding_id)}?page=${encodeURIComponent(s.text_page_no)}">avaa sivu</a></div>${w}</div>`}).join('')||'<p class="meta">Ei osumia.</p>'}
+ catch(e){meta.textContent='Lehtihaku ei vastannut ('+(e&&e.message||e)+'). Avaa tiedosto oikeassa selaimessa, ei Clauden esikatselussa.'}}
+
+const HOODS=[['Kruununhaka',60.1745,24.9560],['Kauppatori',60.1676,24.9526],['Katajanokka',60.1670,24.9650],['Kaivopuisto',60.1570,24.9560],['Eira',60.1565,24.9440],['Punavuori',60.1615,24.9390],['Kamppi',60.1685,24.9310],['Hietalahti',60.1620,24.9210],['Lauttasaari',60.1590,24.8780],['Töölö',60.1760,24.9260],['Kluuvi',60.1710,24.9450],['Hakaniemi',60.1790,24.9500],['Siltasaari',60.1840,24.9500],['Kallio',60.1840,24.9500],['Sörnäinen',60.1870,24.9610],['Vallila',60.1960,24.9560],['Pasila',60.1990,24.9340],['Munkkiniemi',60.1960,24.8760],['Kulosaari',60.1870,25.0110],['Suomenlinna',60.1450,24.9880],['Länsisatama',60.1550,24.9170],['Eteläsatama',60.1670,24.9560],['Sofianlehto',60.1720,24.9470]];
+function nearestHood(){const c=map.getCenter();let b=null,d=1e9;for(const h of HOODS){const dd=(h[1]-c.lat)**2+((h[2]-c.lng)*.5)**2;if(dd<d){d=dd;b=h[0]}}return b}
+function sugg(){const h=nearestHood();$('#sug').innerHTML=h?`Lähin paikka kartan keskellä: <a href="#" id="sh">${esc(h)}</a> – hae sitä lehdistä`:'';const a=$('#sh');if(a)a.onclick=e=>{e.preventDefault();$('#lterm').value=h;lehdet()}}
+map.on('moveend',sugg);sugg();
+async function hits(term,a,z){const cs=[];for(let y=a;y<=z;y++){cs.push('KLK_FI_V2_'+y);if(y>=1870)cs.push('KLK_SV_V2_'+y)}
+ const t=term.replace(/[.*+?^$(){}|[\]\\"]/g,'\\$&');const p=new URLSearchParams({corpus:cs.join(','),cqp:`[word="${t}.*" %c]`,start:0,end:0,default_within:'sentence'});
+ const j=await (await fetch(KORP,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:p})).json();return j.hits||0}
+async function histo(term){const h=$('#hist');h.innerHTML='';const ds=[];for(let y=1860;y<1940;y+=10)ds.push([y,y+9]);
+ const v=await Promise.all(ds.map(d=>hits(term,d[0],d[1]).catch(()=>0)));if($('#lterm').value.trim()!==term)return;const m=Math.max(1,...v);
+ h.innerHTML=ds.map((d,i)=>`<div data-y="${d[0]}" title="${d[0]}-luku: ${v[i]} osumaa" class="${DEC[dec][0]==d[0]?'on':''}" style="height:${Math.max(2,Math.round(v[i]/m*54))}px"><span>${String(d[0]).slice(2)}</span></div>`).join('');
+ h.onclick=e=>{const y=+e.target.closest('div[data-y]')?.dataset.y;if(!y)return;const i=DEC.findIndex(d=>d[0]==y&&d[1]==y+9);if(i>=0)document.querySelector(`.chip[data-i="${i}"]`).click();else lehdet([y,y+9])}}
+
+$('#fy').onsubmit=e=>{e.preventDefault();setTimeout(setBm,0);let a=+$('#y1').value||1850,z=+$('#y2').value||1979;if(a>z)[a,z]=[z,a];yr=[a,z];document.querySelectorAll('.chip').forEach(c=>c.classList.remove('on'));load();lehdet()};
+$('#rnd').onclick=()=>{if(!recs.length){status('Ei kuvia tällä alueella');return}const i=Math.floor(Math.random()*recs.length);map.setView(recs[i]._c,17);show(i)};
+function hashSet(){try{const c=map.getCenter();history.replaceState(null,'','#'+[c.lat.toFixed(4),c.lng.toFixed(4),map.getZoom(),dec].join(','))}catch(_){}}
+(function(){const h=location.hash.slice(1).split(',').map(Number);if(h.length==4&&h.every(x=>!isNaN(x))){map.setView([h[0],h[1]],h[2]);if(DEC[h[3]]){dec=h[3];document.querySelectorAll('.chip').forEach((c,j)=>c.classList.toggle('on',j==dec))}}})();
+map.on('moveend',hashSet);
+
+const HEL='https://kartta.hel.fi/ws/geoserver/avoindata/wms';
+const BM=[[['Senaatinkartta_1870','Senaatin kartta 1870'],['Asemakaavakartta_1878','Asemakaavakartta 1878'],['Asemakaavakartta_1838','Asemakaavakartta 1838'],['Rekognosointikartta_1780_1782','Rekognosointikartta 1780']],
+[['Plan_af_Helsingfors_1900','Plan af Helsingfors 1900'],['Kartta_Helsingin_kaupungista_ja_sen_alueista_1909','Helsingin kartta 1909']],
+[['Helsingin_kaupunki_1917_1918','Helsingin kaupunki 1917–18']],
+[['Helsingin_kaupungin_kartta_1925','Helsingin kartta 1925'],['Helsingfors_generalplan_for_stor_helsingfors_1923','Suur-Helsingin yleissuunnitelma 1923']],
+[['Ortoilmakuva_1932','Ilmakuva 1932'],['Helsingin_kaupungin_keskiosien_yleiskaavaehdotus_1932','Yleiskaavaehdotus 1932']],
+[['Helsinki_1940','Opaskartta 1940'],['Ortoilmakuva_1943','Ilmakuva 1943']],
+[['Helsingin_matkailijakartta_1952','Matkailijakartta 1952'],['Ortoilmakuva_1950','Ilmakuva 1950'],['Ortoilmakuva_1954','Ilmakuva 1954'],['Ortoilmakuva_1956','Ilmakuva 1956']],
+[['Helsingin_keskustan_kartta_1962','Keskustan kartta 1962'],['Opaskartta_1965','Opaskartta 1965'],['Ortoilmakuva_1961','Ilmakuva 1961'],['Ortoilmakuva_1964','Ilmakuva 1964'],['Ortoilmakuva_1969','Ilmakuva 1969']],
+[['Ortoilmakuva_1972','Ilmakuva 1972'],['Ortoilmakuva_1976','Ilmakuva 1976']],[]];
+let bmLayer=null;
+function applyBm(){if(bmLayer){map.removeLayer(bmLayer);bmLayer=null}const v=$('#bm').value;if(!v)return;
+ bmLayer=L.tileLayer.wms(HEL,{layers:'avoindata:'+v,format:'image/png',transparent:true,version:'1.1.1',maxZoom:19,opacity:+$('#op').value,attribution:'Kartat © Helsingin kaupunki, kaupunkimittauspalvelut (CC BY 4.0)'}).addTo(map)}
+function setBm(){const l=yr?[]:(BM[dec]||[]);$('#bm').innerHTML='<option value="">Ei vanhaa taustaa</option>'+l.map(x=>`<option value="${x[0]}">${x[1]}</option>`).join('');if(l.length)$('#bm').value=l[0][0];applyBm()}
+$('#bm').onchange=applyBm;$('#op').oninput=()=>{if(bmLayer)bmLayer.setOpacity(+$('#op').value)};
+let pl=null;$('#play').onclick=()=>{if(pl){clearInterval(pl);pl=null;$('#play').textContent='▶ Aikakone';return}$('#play').textContent='⏸ Pysäytä';const step=()=>{let n=(yr?0:dec)+1;if(n<0||n>8)n=0;document.querySelector(`.chip[data-i="${n}"]`).click()};step();pl=setInterval(step,6000)};
+
+$('#clips').onclick=e=>{const t=e.target.closest('img.th');if(!t)return;const b=encodeURIComponent(t.dataset.b),p=encodeURIComponent(t.dataset.p),D='https://digi.kansalliskirjasto.fi/sanomalehti/binding/'+b;
+ $('#lbi').src=D+'/image/'+p;$('#lbt').textContent=t.dataset.t;$('#lbl').href=D+'?page='+p;$('#lb').classList.add('on')};
+const lbClose=()=>{$('#lb').classList.remove('on');$('#lbi').removeAttribute('src')};
+$('#lbx').onclick=lbClose;$('#lb').onclick=e=>{if(e.target.id=='lb')lbClose()};document.addEventListener('keydown',e=>{if(e.key=='Escape')lbClose()});
+
+const ORTO=[1932,1943,1950,1954,1956,1961,1964,1969,1972,1976];
+function wmsUrl(lat,lng,layer,half,w,h){const R=6378137,x=lng*Math.PI/180*R,y=Math.log(Math.tan(Math.PI/4+lat*Math.PI/360))*R,k=half*h/w;
+ return HEL+'?service=WMS&version=1.1.1&request=GetMap&layers=avoindata:'+layer+'&styles=&srs=EPSG:3857&bbox='+[x-half,y-k,x+half,y+k].join(',')+`&width=${w}&height=${h}&format=image/png`}
+function beforeAfter(r){const y=+r.year||1932,o=ORTO.reduce((a,b)=>Math.abs(b-y)<Math.abs(a-y)?b:a),[la,ln]=r._c;
+ const a=wmsUrl(la,ln,'Ortoilmakuva_'+o,140,420,300),b=wmsUrl(la,ln,'Ortoilmakuva_2024_30cm',140,420,300);
+ return `<div class="ba"><figure data-big="${wmsUrl(la,ln,'Ortoilmakuva_'+o,200,1000,700)}" data-t="Ilmakuva ${o} samasta paikasta"><img loading="lazy" src="${a}" alt=""><figcaption>Ilmakuva ${o}</figcaption></figure><figure data-big="${wmsUrl(la,ln,'Ortoilmakuva_2024_30cm',200,1000,700)}" data-t="Ilmakuva 2024 samasta paikasta"><img loading="lazy" src="${b}" alt=""><figcaption>Ilmakuva 2024</figcaption></figure></div><div class="meta" style="margin-top:-4px">Punainen ympyrä: kuvan paikka. Ilmakuvat © Helsingin kaupunki (CC BY 4.0).</div>`}
+$('#detail').addEventListener('click',e=>{const f=e.target.closest('.ba figure');if(!f)return;$('#lbi').src=f.dataset.big;$('#lbt').textContent=f.dataset.t;$('#lbl').href='https://kartta.hel.fi/';$('#lb').classList.add('on')});
+setBm();load();lehdet();
+</script>
+</body>
+</html>
