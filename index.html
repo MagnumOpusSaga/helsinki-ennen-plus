@@ -86,8 +86,8 @@ $('#chips').innerHTML=DEC.map((d,i)=>`<span class="chip${i==dec?' on':''}" data-
 $('#chips').onclick=e=>{const i=e.target.dataset.i;if(i==null)return;setTimeout(setBm,0);dec=+i;yr=null;$('#y1').value=$('#y2').value='';document.querySelectorAll('.chip').forEach((c,j)=>c.classList.toggle('on',j==dec));load();if(cur<0)lehdet()};
 $('#fk').onsubmit=e=>{e.preventDefault();kw=$('#kw').value.trim();load()};
 $('#fa').onsubmit=async e=>{e.preventDefault();const q=$('#addr').value.trim();if(!q)return;
- try{const r=await (await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q='+encodeURIComponent(q+', Helsinki'))).json();
- if(r[0]){map.setView([+r[0].lat,+r[0].lon],17);L.popup().setLatLng([+r[0].lat,+r[0].lon]).setContent(esc(r[0].display_name)).openOn(map)}else status('Osoitetta ei löytynyt')}catch(_){status('Osoitehaku ei onnistunut')}};
+ try{const j=await (await fetch('https://photon.komoot.io/api/?limit=1&bbox=24.80,60.10,25.25,60.30&q='+encodeURIComponent(q+', Helsinki'))).json();const f=j.features&&j.features[0];
+ if(f){const c=[f.geometry.coordinates[1],f.geometry.coordinates[0]];map.setView(c,17);L.popup().setLatLng(c).setContent(esc([f.properties.name,f.properties.street,f.properties.housenumber].filter(Boolean).join(' '))).openOn(map)}else status('Osoitetta ei löytynyt')}catch(_){status('Osoitehaku ei onnistunut')}};
 $('#onlyhkm').onchange=load;$('#tog').onclick=()=>{const g=$('#gal');g.classList.toggle('on');$('#tog').textContent=g.classList.contains('on')?'Kartta':'Galleria'};
 map.on('moveend',()=>{clearTimeout(timer);timer=setTimeout(load,500)});
 function status(t){$('#status').textContent=t}
@@ -121,12 +121,12 @@ saveCor();
 const NORM=x=>x.replace(/puiston|puistossa|puistoa|puistosta/gi,'puisto').replace(/rannassa|rannan|rannalla|rantaa/gi,'ranta').replace(/torilla|torin|torilta/gi,'tori').replace(/saaressa|saaren/gi,'saari').replace(/salmessa|salmen/gi,'salmi').replace(/katua|kadun|kadulla/gi,'katu').replace(/aukiolla|aukion/gi,'aukio').replace(/sillalla|sillan/gi,'silta');
 function cands(r){const t=NORM(r.title||'').replace(/\([^)]*\)/g,' '),o=[];const a=/([A-ZÅÄÖ][\wåäöÅÄÖ-]*(?:katu|tie|kuja|tori|puisto|aukio|ranta|väylä|polku|silta|bulevardi|esplanadi|gatan|vägen)\w*)\s+(\d+\w?)/i.exec(t);if(a)o.push([a[1]+' '+a[2]+', Helsinki','a']);
  t.split(/[,;]| ja | nähtynä | taustalla | kohti | edessä | takana /i).map(x=>x.trim()).filter(x=>/[A-ZÅÄÖ][a-zåäö]{3,}/.test(x)).slice(0,3).forEach(x=>o.push([x.split(/\s+/).slice(0,5).join(' ')+', Helsinki','n']));return o.slice(0,3)}
-const GC=(()=>{try{return JSON.parse(localStorage.getItem('hep_geo2')||'{}')}catch(_){return{}}})();let lastNet=0;
+const GC=(()=>{try{return JSON.parse(localStorage.getItem('hep_geo3')||'{}')}catch(_){return{}}})();let lastNet=0;
 const BAD=new Set(['city','suburb','quarter','neighbourhood','city_district','municipality','state','county','country','postcode','district','borough','region']);
 const dist=(a,b)=>Math.hypot((a[0]-b[0])*111,(a[1]-b[1])*55);
-async function geo(q){if(q in GC)return GC[q];const w=lastNet+1100-Date.now();if(w>0)await new Promise(r=>setTimeout(r,w));lastNet=Date.now();
- let v=0;try{const j=await (await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&viewbox=24.80,60.30,25.25,60.10&bounded=1&addressdetails=0&q='+encodeURIComponent(q))).json();const x=j[0];if(x)v=[+x.lat,+x.lon,BAD.has(x.addresstype||x.type)?1:0]}catch(_){return null}
- GC[q]=v;try{localStorage.setItem('hep_geo2',JSON.stringify(GC))}catch(_){}return v}
+async function geo(q){if(q in GC)return GC[q];const w=lastNet+350-Date.now();if(w>0)await new Promise(r=>setTimeout(r,w));lastNet=Date.now();
+ let v=0;try{const j=await (await fetch('https://photon.komoot.io/api/?limit=1&bbox=24.80,60.10,25.25,60.30&q='+encodeURIComponent(q))).json();const f=j.features&&j.features[0];if(f){const pr=f.properties||{};v=[f.geometry.coordinates[1],f.geometry.coordinates[0],(pr.type==='district'||pr.type==='locality'||pr.type==='city'||pr.type==='state'||pr.type==='county')?1:0]}}catch(_){return null}
+ GC[q]=v;try{localStorage.setItem('hep_geo3',JSON.stringify(GC))}catch(_){}return v}
 async function refine(my){const todo=recs.filter(r=>r._prec==='d');let n=0;for(const r of todo){if(my!=seq)return;n++;status(`Tarkennetaan paikkoja ${n}/${todo.length}…`);
   let soft=null;for(const [q,k] of cands(r)){const g=await geo(q);if(my!=seq)return;if(g&&dist(g,r._c)<1.5){if(g[2]){if(!soft)soft=g;continue}r._c=[g[0],g[1]];r._prec=k;if(r._m){r._m.setLatLng([g[0],g[1]]);r._m.setIcon(icon(r))}locLabel(r);if(n%8==0)draw();soft=null;break}}
   if(soft){r._c=[soft[0],soft[1]];r._prec='p'}}
