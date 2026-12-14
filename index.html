@@ -108,31 +108,35 @@ async function load(){
 
 function pick(r){map.setView(r._c,Math.max(map.getZoom(),18));status('Klikkaa kartalta kohta, josta kuva on otettu tai jota se esittää');map.getContainer().style.cursor='crosshair';
  map.once('click',e=>{map.getContainer().style.cursor='';r._c=[e.latlng.lat,e.latlng.lng];r._prec='k';COR[r.id]=[+e.latlng.lat.toFixed(6),+e.latlng.lng.toFixed(6)];saveCor();draw();locLabel(r);status('Paikka tallennettu selaimeen')})}
-const PL={d:'kaupunginosan keskipiste (Finna, epätarkka)',f:'Finnan koordinaatti',n:'paikannimen mukaan (OpenStreetMap)',a:'osoitteen mukaan (OpenStreetMap)',k:'käsin korjattu'};
+const PL={d:'kaupunginosan keskipiste (Finna, epätarkka)',f:'Finnan koordinaatti',n:'paikannimen mukaan (OpenStreetMap)',a:'osoitteen mukaan (OpenStreetMap)',k:'käsin korjattu',p:'puiston/kaupunginosan nimen mukaan (likimääräinen)'};
 let dragOn=false,COR={};try{COR=JSON.parse(localStorage.getItem('hep_cor')||'{}')}catch(_){}
 function saveCor(){try{localStorage.setItem('hep_cor',JSON.stringify(COR))}catch(_){}$('#cor').textContent='Kopioi korjaukset ('+Object.keys(COR).length+')'}
-const PC={d:'#8f949a',f:'#d62d20',n:'#f39c12',a:'#27ae60',k:'#27ae60'};
+const PC={d:'#8f949a',f:'#d62d20',n:'#f39c12',a:'#27ae60',k:'#27ae60',p:'#e6c200'};
 function icon(r){const c=PC[r._prec||'d'];return L.divIcon({className:'',iconSize:[30,40],iconAnchor:[15,40],tooltipAnchor:[14,-24],html:`<div class="pin" title=""><svg viewBox="0 0 30 40" width="30" height="40"><path d="M15 39C15 39 2 24 2 14.5C2 7 7.8 1.5 15 1.5S28 7 28 14.5C28 24 15 39 15 39Z" fill="${c}" stroke="#fff" stroke-width="1.6"${r._prec==='d'?' fill-opacity=".8"':''}/><rect x="8" y="10.5" width="14" height="9.5" rx="1.6" fill="#fff"/><rect x="11.5" y="8.8" width="5" height="2.6" rx=".8" fill="#fff"/><circle cx="15" cy="15.2" r="3.1" fill="${c}"/></svg></div>`})}
 function locLabel(r){const e=$('#ploc');if(e&&recs[cur]===r)e.textContent=PL[r._prec||'d']}
 function prepare(list){const k={};list.forEach(r=>{const g=r._c.join();k[g]=(k[g]||0)+1});list.forEach(r=>{if(COR[r.id]){r._c=COR[r.id];r._prec='k'}else r._prec=k[r._c.join()]>=3?'d':'f'})}
 $('#mv').onclick=()=>{dragOn=!dragOn;$('#mv').textContent='Siirtotila: '+(dragOn?'päällä':'pois');status(dragOn?'Vedä kuva oikeaan paikkaan, tallentuu selaimeen':'');draw()};
 $('#cor').onclick=async()=>{const t=JSON.stringify(COR);try{await navigator.clipboard.writeText(t);status('Korjaukset kopioitu leikepöydälle')}catch(_){status('Kopiointi ei onnistunut: '+t.slice(0,80))}};
 saveCor();
-function cands(r){const t=(r.title||'').replace(/\([^)]*\)/g,' '),o=[];const a=/([A-ZÅÄÖ][\wåäöÅÄÖ-]*(?:katu|tie|kuja|tori|puisto|aukio|ranta|väylä|polku|silta|bulevardi|esplanadi|gatan|vägen)\w*)\s+(\d+\w?)/i.exec(t);if(a)o.push([a[1]+' '+a[2]+', Helsinki','a']);
+const NORM=x=>x.replace(/puiston|puistossa|puistoa|puistosta/gi,'puisto').replace(/rannassa|rannan|rannalla|rantaa/gi,'ranta').replace(/torilla|torin|torilta/gi,'tori').replace(/saaressa|saaren/gi,'saari').replace(/salmessa|salmen/gi,'salmi').replace(/katua|kadun|kadulla/gi,'katu').replace(/aukiolla|aukion/gi,'aukio').replace(/sillalla|sillan/gi,'silta');
+function cands(r){const t=NORM(r.title||'').replace(/\([^)]*\)/g,' '),o=[];const a=/([A-ZÅÄÖ][\wåäöÅÄÖ-]*(?:katu|tie|kuja|tori|puisto|aukio|ranta|väylä|polku|silta|bulevardi|esplanadi|gatan|vägen)\w*)\s+(\d+\w?)/i.exec(t);if(a)o.push([a[1]+' '+a[2]+', Helsinki','a']);
  t.split(/[,;]| ja | nähtynä | taustalla | kohti | edessä | takana /i).map(x=>x.trim()).filter(x=>/[A-ZÅÄÖ][a-zåäö]{3,}/.test(x)).slice(0,3).forEach(x=>o.push([x.split(/\s+/).slice(0,5).join(' ')+', Helsinki','n']));return o.slice(0,3)}
-const GC=(()=>{try{return JSON.parse(localStorage.getItem('hep_geo')||'{}')}catch(_){return{}}})();let lastNet=0;
+const GC=(()=>{try{return JSON.parse(localStorage.getItem('hep_geo2')||'{}')}catch(_){return{}}})();let lastNet=0;
 const BAD=new Set(['city','suburb','quarter','neighbourhood','city_district','municipality','state','county','country','postcode','district','borough','region']);
 const dist=(a,b)=>Math.hypot((a[0]-b[0])*111,(a[1]-b[1])*55);
 async function geo(q){if(q in GC)return GC[q];const w=lastNet+1100-Date.now();if(w>0)await new Promise(r=>setTimeout(r,w));lastNet=Date.now();
- let v=0;try{const j=await (await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&viewbox=24.80,60.30,25.25,60.10&bounded=1&addressdetails=0&q='+encodeURIComponent(q))).json();const x=j[0];if(x&&!BAD.has(x.addresstype||x.type))v=[+x.lat,+x.lon]}catch(_){return null}
- GC[q]=v;try{localStorage.setItem('hep_geo',JSON.stringify(GC))}catch(_){}return v}
+ let v=0;try{const j=await (await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&viewbox=24.80,60.30,25.25,60.10&bounded=1&addressdetails=0&q='+encodeURIComponent(q))).json();const x=j[0];if(x)v=[+x.lat,+x.lon,BAD.has(x.addresstype||x.type)?1:0]}catch(_){return null}
+ GC[q]=v;try{localStorage.setItem('hep_geo2',JSON.stringify(GC))}catch(_){}return v}
 async function refine(my){const todo=recs.filter(r=>r._prec==='d');let n=0;for(const r of todo){if(my!=seq)return;n++;status(`Tarkennetaan paikkoja ${n}/${todo.length}…`);
-  for(const [q,k] of cands(r)){const g=await geo(q);if(my!=seq)return;if(g&&dist(g,r._c)<1.5){r._c=g;r._prec=k;if(r._m){r._m.setLatLng(g);r._m.setIcon(icon(r))}locLabel(r);if(n%8==0)draw();break}}}
+  let soft=null;for(const [q,k] of cands(r)){const g=await geo(q);if(my!=seq)return;if(g&&dist(g,r._c)<1.5){if(g[2]){if(!soft)soft=g;continue}r._c=[g[0],g[1]];r._prec=k;if(r._m){r._m.setLatLng([g[0],g[1]]);r._m.setIcon(icon(r))}locLabel(r);if(n%8==0)draw();soft=null;break}}
+  if(soft){r._c=[soft[0],soft[1]];r._prec='p'}}
  if(my==seq){draw();const h=recs.filter(r=>r._prec==='d').length;status(`${recs.length-h} kuvaa tarkasti paikalla`+(h?` (${h} piilotettu: paikkaa ei saatu selville)`:'')+'. Oranssi = paikannimi, vihreä = osoite tai käsin korjattu')}}
 function draw(){cg.clearLayers();$('#gal').innerHTML='';
+ const used={};
  recs.forEach((r,i)=>{
   if(r._prec==='d'&&!showD){r._m=null;return}
-  const m=L.marker(r._c,{icon:icon(r),draggable:dragOn});r._m=m;m.bindTooltip(`<img src="${img(r,'medium')}" alt="">${esc(r.year||'')} ${esc(r.title||'')}`,{className:'tt',direction:'right',opacity:1});m.on('dragend',ev=>{const p=ev.target.getLatLng();r._c=[p.lat,p.lng];r._prec='k';COR[r.id]=[+p.lat.toFixed(6),+p.lng.toFixed(6)];saveCor();m.setIcon(icon(r));locLabel(r)});
+  let pos=r._c;if(r._prec==='p'){const g=r._c.join(),k=used[g]=(used[g]||0)+1;if(k>1){const a=k*2.4,rad=0.00022*Math.sqrt(k);pos=[r._c[0]+rad*Math.sin(a),r._c[1]+rad*Math.cos(a)*2]}}
+  const m=L.marker(pos,{icon:icon(r),draggable:dragOn});r._m=m;m.bindTooltip(`<img src="${img(r,'medium')}" alt="">${esc(r.year||'')} ${esc(r.title||'')}`,{className:'tt',direction:'right',opacity:1});m.on('dragend',ev=>{const p=ev.target.getLatLng();r._c=[p.lat,p.lng];r._prec='k';COR[r.id]=[+p.lat.toFixed(6),+p.lng.toFixed(6)];saveCor();m.setIcon(icon(r));locLabel(r)});
   m.on('click',()=>{show(i);openPh(i)});cg.addLayer(m);
   const f=document.createElement('figure');f.innerHTML=`<img loading="lazy" src="${img(r,'small')}" alt=""><figcaption>${esc(r.year||'')} ${esc(r.title||'')}</figcaption>`;f.onclick=()=>{show(i);openPh(i)};$('#gal').appendChild(f)})}
 function openPh(i){const r=recs[i];cur=i;$('#lbi').className='ph';$('#lbi').src=img(r,'large');$('#lbt').textContent=(r.year||'')+' '+(r.title||'');$('#lbl').href=FB+'/Record/'+encodeURIComponent(r.id);$('#lbl').textContent='Avaa Finnassa';$('#lb').classList.add('on')}
