@@ -78,7 +78,7 @@ const DEC=[[1850,1899,'–1899'],[1900,1909,'1900'],[1910,1919,'1910'],[1920,192
 let yr=null,dec=1,kw='',recs=[],cur=-1,seq=0,timer;
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const map=L.map('map',{zoomControl:true}).setView([60.1699,24.9384],14);
-const osm=L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',{maxZoom:19,subdomains:'abcd',attribution:'© OpenStreetMap, © CARTO'}).addTo(map);
+const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
 const sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Esri'});
 L.control.layers({'Kartta':osm,'Ilmakuva (nyt)':sat},null,{position:'topleft'}).addTo(map);
 const cg=L.markerClusterGroup({maxClusterRadius:55,iconCreateFunction:c=>L.divIcon({html:'<div class="cl">'+c.getChildCount()+'</div>',className:'',iconSize:[44,44]})}).addTo(map);
