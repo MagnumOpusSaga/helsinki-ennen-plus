@@ -101,9 +101,9 @@ async function load(){
  '&filter[]='+encodeURIComponent(`search_daterange_mv:"[${a} TO ${z}]"`)+'&filter[]='+encodeURIComponent(`location_geo:"intersects(ENVELOPE(${b.getWest()},${b.getEast()},${b.getNorth()},${b.getSouth()}))"`)+
  '&limit=100&sort=relevance&'+['title','id','year','geoLocations','images','imageRights','nonPresenterAuthors','buildings'].map(f=>'field[]='+f).join('&');
  const out=[];let total=0;
- try{for(let p=1;p<=4;p++){const j=await (await fetch(base+'&page='+p)).json();if(my!=seq)return;total=j.resultCount||0;
-  for(const r of j.records||[]){const c=pt(r);if(c&&r.images&&r.images.length&&!BADT.test(r.title||'')){r._c=c;out.push(r)}}
-  if(!j.records||j.records.length<100)break}}catch(e){status('Finna ei vastannut ('+(e&&e.message||e)+'). Avaa tiedosto oikeassa selaimessa (Chrome, Safari, Firefox), ei Clauden esikatselussa.');return}
+ try{const js=await Promise.all([1,2,3,4].map(p=>fetch(base+'&page='+p).then(r=>r.json()).catch(()=>({records:[]}))));if(my!=seq)return;total=(js[0]&&js[0].resultCount)||0;
+  for(const j of js)for(const r of j.records||[]){const c=pt(r);if(c&&r.images&&r.images.length&&!BADT.test(r.title||'')){r._c=c;out.push(r)}}
+  if(!out.length&&!js.some(j=>j.records&&j.records.length))throw new Error('ei vastausta')}catch(e){status('Finna ei vastannut ('+(e&&e.message||e)+'). Avaa tiedosto oikeassa selaimessa (Chrome, Safari, Firefox), ei Clauden esikatselussa.');return}
  recs=out.sort((x,y)=>(+x.year||0)-(+y.year||0));cur=-1;prepare(recs);draw();status(`${recs.length} kuvaa kartalla (${total} osumaa alueella)`);refine(my)}
 
 function pick(r){map.setView(r._c,Math.max(map.getZoom(),18));status('Klikkaa kartalta kohta, josta kuva on otettu tai jota se esittää');map.getContainer().style.cursor='crosshair';
@@ -121,7 +121,8 @@ saveCor();
 const NORM=x=>x.replace(/puiston|puistossa|puistoa|puistosta/gi,'puisto').replace(/rannassa|rannan|rannalla|rantaa/gi,'ranta').replace(/torilla|torin|torilta/gi,'tori').replace(/saaressa|saaren/gi,'saari').replace(/salmessa|salmen/gi,'salmi').replace(/katua|kadun|kadulla/gi,'katu').replace(/aukiolla|aukion/gi,'aukio').replace(/sillalla|sillan/gi,'silta');
 function cands(r){const t=NORM(r.title||'').replace(/\([^)]*\)/g,' '),o=[];const a=/([A-ZÅÄÖ][\wåäöÅÄÖ-]*(?:katu|tie|kuja|tori|puisto|aukio|ranta|väylä|polku|silta|bulevardi|esplanadi|gatan|vägen)\w*)\s+(\d+\w?)/i.exec(t);if(a)o.push([a[1]+' '+a[2]+', Helsinki','a']);
  t.split(/[,;]| ja | nähtynä | taustalla | kohti | edessä | takana /i).map(x=>x.trim()).filter(x=>/[A-ZÅÄÖ][a-zåäö]{3,}/.test(x)).slice(0,3).forEach(x=>o.push([x.split(/\s+/).slice(0,5).join(' ')+', Helsinki','n']));return o.slice(0,3)}
-const GC=(()=>{try{return JSON.parse(localStorage.getItem('hep_geo3')||'{}')}catch(_){return{}}})();let lastNet=0;
+const GC=(()=>{try{return JSON.parse(localStorage.getItem('hep_geo3')||'{}')}catch(_){return{}}})();
+fetch('geo_seed.json').then(r=>r.ok?r.json():{}).then(j=>{for(const k in j)if(!(k in GC))GC[k]=j[k]}).catch(()=>{});let lastNet=0;
 const BAD=new Set(['city','suburb','quarter','neighbourhood','city_district','municipality','state','county','country','postcode','district','borough','region']);
 const dist=(a,b)=>Math.hypot((a[0]-b[0])*111,(a[1]-b[1])*55);
 async function geo(q){if(q in GC)return GC[q];const w=lastNet+350-Date.now();if(w>0)await new Promise(r=>setTimeout(r,w));lastNet=Date.now();
@@ -198,7 +199,7 @@ const BM=[[['Senaatinkartta_1870','Senaatin kartta 1870'],['Asemakaavakartta_187
 [['Ortoilmakuva_1972','Ilmakuva 1972'],['Ortoilmakuva_1976','Ilmakuva 1976']],[]];
 let bmLayer=null;
 function applyBm(){if(bmLayer){map.removeLayer(bmLayer);bmLayer=null}const v=$('#bm').value;if(!v)return;
- bmLayer=L.tileLayer.wms(HEL,{layers:'avoindata:'+v,format:'image/png',transparent:true,version:'1.1.1',maxZoom:19,opacity:+$('#op').value,attribution:'Kartat © Helsingin kaupunki, kaupunkimittauspalvelut (CC BY 4.0)'}).addTo(map)}
+ bmLayer=L.tileLayer.wms(HEL,{layers:'avoindata:'+v,format:'image/png',transparent:true,version:'1.1.1',maxZoom:19,opacity:+$('#op').value,attribution:'Kartat © Helsingin kaupunki, kaupunkimittauspalvelut (CC BY 4.0)'}).addTo(map);bmLayer.getContainer().style.mixBlendMode='multiply'}
 function setBm(){const l=yr?[]:(BM[dec]||[]);$('#bm').innerHTML='<option value="">Ei vanhaa taustaa</option>'+l.map(x=>`<option value="${x[0]}">${x[1]}</option>`).join('');if(l.length)$('#bm').value=l[0][0];applyBm()}
 $('#bm').onchange=applyBm;$('#op').oninput=()=>{if(bmLayer)bmLayer.setOpacity(+$('#op').value)};
 let pl=null;$('#play').onclick=()=>{if(pl){clearInterval(pl);pl=null;$('#play').textContent='▶ Aikakone';return}$('#play').textContent='⏸ Pysäytä';const step=()=>{let n=(yr?0:dec)+1;if(n<0||n>8)n=0;document.querySelector(`.chip[data-i="${n}"]`).click()};step();pl=setInterval(step,6000)};
