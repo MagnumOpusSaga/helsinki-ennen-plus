@@ -37,9 +37,18 @@ aside h2{font:600 15px Georgia,serif;color:var(--acc);margin:14px 0 6px}aside im
 #lb{position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.92);display:none;flex-direction:column;align-items:center;padding:10px}
 #lb img.ph{width:96vw;height:calc(100vh - 70px);object-fit:contain;background:transparent}#lb .sc:has(img.ph){overflow:hidden;display:flex;align-items:center;justify-content:center}#lb.on{display:flex}#lb .bar{color:var(--ink);font-size:13px;margin-bottom:8px;text-align:center}#lb .sc{overflow:auto;max-width:100%;flex:1}#lb img{max-width:none;width:min(1100px,96vw);background:#fff;display:block;margin:0 auto}
 .clip .th{float:left;width:78px;margin:0 10px 4px 0;border-radius:3px;border:1px solid var(--line);cursor:zoom-in;background:#ddd}.clip:after{content:'';display:block;clear:both}
-.ba{display:flex;gap:6px;margin:8px 0}.ba figure{flex:1;margin:0;position:relative;cursor:zoom-in}.ba img{width:100%;display:block;border-radius:4px;background:#333;min-height:60px}
-.ba figure:after{content:'';position:absolute;left:50%;top:50%;width:12px;height:12px;margin:-8px 0 0 -8px;border:2px solid #ff3b30;border-radius:50%;box-shadow:0 0 0 1px #fff}
-.ba figcaption{font-size:11px;color:var(--mute);margin-top:2px}
+.ba{position:relative;margin:10px 0;border-radius:8px;overflow:hidden;border:1px solid var(--line);user-select:none;background:#1a1714;aspect-ratio:420/300}
+.ba img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.ba .ba-top{position:absolute;inset:0;overflow:hidden;clip-path:inset(0 50% 0 0)}
+.ba .ba-line{position:absolute;top:0;bottom:0;left:50%;width:2px;background:var(--acc);box-shadow:0 0 8px #000;pointer-events:none}
+.ba .ba-knob{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:30px;height:30px;border-radius:50%;background:var(--acc);color:#1a1209;font:700 13px/30px system-ui;text-align:center;box-shadow:0 2px 8px #000a;pointer-events:none}
+.ba .ba-dot{position:absolute;left:50%;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border:2px solid #ff3b30;border-radius:50%;box-shadow:0 0 0 1px #fff;pointer-events:none}
+.ba .ba-lbl{position:absolute;top:8px;padding:2px 7px;border-radius:4px;font:600 11px system-ui;background:rgba(20,17,15,.82);color:var(--ink);pointer-events:none}
+.ba .ba-lbl.l{left:8px;color:var(--acc)}.ba .ba-lbl.r{right:8px}
+.ba input[type=range]{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;z-index:4}
+.gps-dot{width:16px;height:16px;border-radius:50%;background:#38bdf8;border:3px solid #fff;box-shadow:0 0 0 6px rgba(56,189,248,.32)}
+.eco{margin-top:10px;padding-top:8px;border-top:1px solid var(--line);font-size:11.5px;color:var(--mute)}
+.eco a{color:var(--acc);text-decoration:none;margin-right:8px}.eco a:hover{text-decoration:underline}
 .ph.p-d{border-color:#ff5a4d}.ph.p-n{border-color:#ffb02e}.ph.p-a,.ph.p-k{border-color:#4cd964}
 .leaflet-marker-draggable .ph{cursor:move;outline:2px dashed #4cd964;outline-offset:2px}
 .leg{font-size:12px;color:var(--mute);margin-top:6px}.leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 3px 0 8px;vertical-align:-1px}
@@ -55,7 +64,7 @@ footer{font-size:11px;color:var(--mute);margin-top:16px}
 <header>
 <h1>Suomi ennen<small>Helsinki ensin · vanhat kuvat + vanhat lehdet</small></h1>
 <div class="chips" id="chips"></div>
-<select id="bm" class="btn" title="Vanha kartta tai ilmakuva taustalle" style="max-width:190px"></select><input id="op" type="range" min="0" max="1" step="0.05" value="0.8" title="Vanhan kartan peittävyys" style="width:80px"><button class="btn" id="play" type="button">▶ Aikakone</button><form class="q" id="fy"><input id="y1" type="number" min="1850" max="1979" placeholder="alkaen" style="width:75px"><input id="y2" type="number" min="1850" max="1979" placeholder="asti" style="width:75px"><button>Vuodet</button></form><button class="btn" id="rnd" type="button">Yllätä minut</button><form class="q" id="fa"><input id="addr" placeholder="Osoite, esim. Esplanadi 5"><button>Hae</button></form>
+<select id="bm" class="btn" title="Vanha kartta tai ilmakuva taustalle" style="max-width:190px"></select><input id="op" type="range" min="0" max="1" step="0.05" value="0.8" title="Vanhan kartan peittävyys" style="width:80px"><button class="btn" id="play" type="button">▶ Aikakone</button><form class="q" id="fy"><input id="y1" type="number" min="1850" max="1979" placeholder="alkaen" style="width:75px"><input id="y2" type="number" min="1850" max="1979" placeholder="asti" style="width:75px"><button>Vuodet</button></form><button class="btn" id="rnd" type="button">Yllätä minut</button><button class="btn pri" id="gps" type="button" title="Näytä lähin vanha kuva nykyisestä sijainnistasi">📍 Lähelläni</button><form class="q" id="fa"><input id="addr" placeholder="Osoite, esim. Esplanadi 5"><button>Hae</button></form>
 <form class="q" id="fk"><input id="kw" placeholder="Hae kuvista (esim. tori)"><button>Hae</button></form>
 </header>
 <div id="wrap">
@@ -66,7 +75,7 @@ footer{font-size:11px;color:var(--mute);margin-top:16px}
 <form class="q" id="fl" style="margin-bottom:6px"><input id="lterm" value="Kauppatori" placeholder="Paikka tai sana, esim. Kaivopuisto" style="width:230px"><button>Hae</button></form>
 <div id="sug" class="meta"></div><div id="hist"></div><div class="meta" id="lmeta" style="margin-top:14px">Haku kohdistuu valittuun vuosikymmeneen; mukana suomen- ja ruotsinkieliset lehdet (Kansalliskirjasto, 1860–1939). Pikkukuvaa klikkaamalla sivu aukeaa suurena. Palkit näyttävät sanan osumat vuosikymmenittäin, klikkaa palkkia. Kuvan valinta ehdottaa hakusanan.</div>
 <div id="clips"></div>
-<footer>Kuvat: <a href="https://www.finna.fi/">Finna</a>, pääosin <a href="https://hkm.finna.fi/">Helsingin kaupunginmuseo</a> ja muut arkistot; lisenssi (CC BY 4.0 / PDM / muu) näkyy jokaisessa kuvassa, kunnioita sitä. Lehdet: <a href="https://digi.kansalliskirjasto.fi/">Kansalliskirjaston digi</a> (Korp, Kielipankki). Kartta: © OpenStreetMap, Esri.</footer>
+<footer>Kuvat: <a href="https://www.finna.fi/">Finna</a>, pääosin <a href="https://hkm.finna.fi/">Helsingin kaupunginmuseo</a> ja muut arkistot; lisenssi (CC BY 4.0 / PDM / muu) näkyy jokaisessa kuvassa, kunnioita sitä. Lehdet: <a href="https://digi.kansalliskirjasto.fi/">Kansalliskirjaston digi</a> (Korp, Kielipankki). Kartta: © OpenStreetMap, Esri.<div class="eco">Branthin Labs: <a href="https://branthinlabs.com">Kaikki työkalut</a><a href="https://lahtevat.fi">Lähtevät junat</a><a href="https://paivanlounas.fi">Päivän lounas</a><a href="https://kaupatauki.fi">Kaupat auki</a><a href="https://parkpenny.com">Parkpenny</a></div></footer>
 </aside>
 <div id="lb"><div class="bar"><span id="lbt"></span> · <a id="lbl" href="#" style="color:var(--acc)">Avaa Digissä</a> · <button class="btn" id="lbx">Sulje (Esc)</button></div><div class="sc"><img id="lbi" alt=""></div></div>
 </div>
@@ -222,8 +231,27 @@ function wmsUrl(lat,lng,layer,half,w,h){const R=6378137,x=lng*Math.PI/180*R,y=Ma
  return HEL+'?service=WMS&version=1.1.1&request=GetMap&layers=avoindata:'+layer+'&styles=&srs=EPSG:3857&bbox='+[x-half,y-k,x+half,y+k].join(',')+`&width=${w}&height=${h}&format=image/png`}
 function beforeAfter(r){const y=+r.year||1932,o=ORTO.reduce((a,b)=>Math.abs(b-y)<Math.abs(a-y)?b:a),[la,ln]=r._c;
  const a=wmsUrl(la,ln,'Ortoilmakuva_'+o,140,420,300),b=wmsUrl(la,ln,'Ortoilmakuva_2024_30cm',140,420,300);
- return `<div class="ba"><figure data-big="${wmsUrl(la,ln,'Ortoilmakuva_'+o,200,1000,700)}" data-t="Ilmakuva ${o} samasta paikasta"><img loading="lazy" src="${a}" alt=""><figcaption>Ilmakuva ${o}</figcaption></figure><figure data-big="${wmsUrl(la,ln,'Ortoilmakuva_2024_30cm',200,1000,700)}" data-t="Ilmakuva 2024 samasta paikasta"><img loading="lazy" src="${b}" alt=""><figcaption>Ilmakuva 2024</figcaption></figure></div><div class="meta" style="margin-top:-4px">Punainen ympyrä: kuvan paikka. Ilmakuvat © Helsingin kaupunki (CC BY 4.0).</div>`}
-$('#detail').addEventListener('click',e=>{const f=e.target.closest('.ba figure');if(!f)return;$('#lbi').src=f.dataset.big;$('#lbt').textContent=f.dataset.t;$('#lbl').href='https://kartta.hel.fi/';$('#lb').classList.add('on')});
+ return `<div class="ba" data-old="${o}" data-big-old="${wmsUrl(la,ln,'Ortoilmakuva_'+o,200,1000,700)}" data-big-new="${wmsUrl(la,ln,'Ortoilmakuva_2024_30cm',200,1000,700)}">
+  <img loading="lazy" src="${b}" alt="Ilmakuva 2024">
+  <div class="ba-top"><img loading="lazy" src="${a}" alt="Ilmakuva ${o}"></div>
+  <div class="ba-dot"></div><div class="ba-line"></div><div class="ba-knob">↔</div>
+  <span class="ba-lbl l">Silloin ${o}</span><span class="ba-lbl r">Nyt 2024</span>
+  <input type="range" min="0" max="100" value="50" aria-label="Vertaa vanhaa ja uutta ilmakuvaa">
+ </div>
+ <div class="meta" style="margin-top:-4px;display:flex;justify-content:space-between;align-items:center"><span>Vedä liukusäädintä (ilmakuva ${o} ↔ 2024)</span><a href="#" class="ba-zoom">Suurenna ${o}</a></div>`}
+$('#detail').addEventListener('input',e=>{if(!e.target.matches('.ba input[type=range]'))return;const box=e.target.closest('.ba'),v=e.target.value;box.querySelector('.ba-top').style.clipPath=`inset(0 ${100-v}% 0 0)`;box.querySelector('.ba-line').style.left=v+'%';box.querySelector('.ba-knob').style.left=v+'%'});
+$('#detail').addEventListener('click',e=>{const z=e.target.closest('.ba-zoom');if(!z)return;e.preventDefault();const box=$('#detail .ba');if(!box)return;$('#lbi').src=box.dataset.bigOld;$('#lbt').textContent='Ilmakuva '+box.dataset.old+' samasta paikasta';$('#lbl').href='https://kartta.hel.fi/';$('#lb').classList.add('on')});
+let gpsMarker=null;
+$('#gps').onclick=()=>{if(!navigator.geolocation){status('Selain ei tue GPS-paikannusta');return}
+ status('Haetaan GPS-sijaintiasi…');
+ navigator.geolocation.getCurrentPosition(pos=>{const la=pos.coords.latitude,ln=pos.coords.longitude;
+  if(gpsMarker)map.removeLayer(gpsMarker);
+  gpsMarker=L.marker([la,ln],{icon:L.divIcon({className:'',html:'<div class="gps-dot"></div>',iconSize:[16,16],iconAnchor:[8,8]})}).addTo(map).bindTooltip('Sinä olet tässä');
+  map.setView([la,ln],16);
+  setTimeout(()=>{const vis=recs.map((r,idx)=>({r,idx,d:dist([la,ln],r._c)*1000})).filter(x=>x.r._prec!=='d').sort((a,b)=>a.d-b.d);
+   if(vis.length){show(vis[0].idx);status(`📍 Lähin vanha kuva: ${Math.round(vis[0].d)} m päässä (${vis[0].r.year||''})`)}
+   else status('📍 Sijainti kartalla — valitse vuosikymmen tai lähennä nähdäksesi kuvat')},1400);
+ },()=>status('Sijaintilupaa ei saatu'),{enableHighAccuracy:true,timeout:8000})};
 setBm();load();lehdet();
 </script>
 </body>
