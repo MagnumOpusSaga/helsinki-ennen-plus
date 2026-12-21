@@ -309,15 +309,30 @@ async function refine(my){await seedReady;if(my!=seq)return;
  let instant=0;
  for(const r of recs){if(r._prec==='d'&&PHOTO_SEED[r.id]){const ps=PHOTO_SEED[r.id];r._c=[ps[0],ps[1]];r._prec=ps[2]||'a';r._seeded=1;instant++}}
  if(instant>0)draw();
- if(my==seq){draw();const h=recs.filter(r=>r._prec==='d').length;status(`${recs.length-h} kuvaa paikalla`+(h?` (${h} piilossa: tarkkaa paikkaa ei vielä tiedossa)`:'')+'. Vihreä = osoite, oranssi = otsikon paikannimi, harmaa = kuvasta päätelty arvaus, punainen = arkiston koordinaatti')}}
-function draw(){cg.clearLayers();$('#gal').innerHTML='';
- const used={};
+ if(my==seq){const h=recs.filter(r=>r._prec==='d').length;status(`${recs.length-h} kuvaa paikalla`+(h?` (${h} piilossa: tarkkaa paikkaa ei vielä tiedossa)`:'')+'. Vihreä = osoite, oranssi = otsikon paikannimi, harmaa = kuvasta päätelty arvaus, punainen = arkiston koordinaatti')}}
+const M_MAP=new Map();
+function draw(){
+ const used={},want=new Set(),toAdd=[],toRem=[],gal=$('#gal');
  recs.forEach((r,i)=>{
   if(r._prec==='d'&&!showD){r._m=null;return}
+  want.add(r.id);
   let pos=r._c;if(r._prec==='p'){const g=r._c.join(),k=used[g]=(used[g]||0)+1;if(k>1){const a=k*2.4,rad=0.00022*Math.sqrt(k);pos=[r._c[0]+rad*Math.sin(a),r._c[1]+rad*Math.cos(a)*2]}}
-  const m=L.marker(pos,{icon:icon(r),draggable:dragOn});m._rec=r;r._m=m;m.bindTooltip(`<img src="${img(r,'medium')}" alt="">${esc(r.year||'')} ${esc(r.title||'')}`,{className:'tt',direction:'right',opacity:1});m.on('dragend',ev=>{const p=ev.target.getLatLng();r._c=[p.lat,p.lng];r._prec='k';COR[r.id]=[+p.lat.toFixed(6),+p.lng.toFixed(6)];saveCor();m.setIcon(icon(r));locLabel(r)});
-  m.on('click',()=>{show(i,1);openPh(i)});cg.addLayer(m);
-  const f=document.createElement('figure');f.innerHTML=`<img loading="lazy" src="${img(r,'small')}" alt=""><figcaption>${esc(r.year||'')} ${esc(r.title||'')}</figcaption>`;f.onclick=()=>{show(i,1);openPh(i)};$('#gal').appendChild(f)})}
+  const key=pos[0].toFixed(6)+','+pos[1].toFixed(6)+'|'+(r._prec||'d')+'|'+(dragOn?1:0);
+  const ex=M_MAP.get(r.id);
+  if(ex&&ex.key===key){ex.m._rec=r;ex.m._idx=i;ex.fig._idx=i;r._m=ex.m;return}
+  if(ex){toRem.push(ex.m);if(ex.fig&&ex.fig.parentNode)ex.fig.remove();M_MAP.delete(r.id)}
+  const m=L.marker(pos,{icon:icon(r),draggable:dragOn});m._rec=r;m._idx=i;r._m=m;
+  m.bindTooltip(`<img src="${img(r,'medium')}" alt="">${esc(r.year||'')} ${esc(r.title||'')}`,{className:'tt',direction:'right',opacity:1});
+  m.on('dragend',ev=>{const p=ev.target.getLatLng();r._c=[p.lat,p.lng];r._prec='k';COR[r.id]=[+p.lat.toFixed(6),+p.lng.toFixed(6)];saveCor();m.setIcon(icon(r));locLabel(r);const e2=M_MAP.get(r.id);if(e2)e2.key=p.lat.toFixed(6)+','+p.lng.toFixed(6)+'|k|'+(dragOn?1:0)});
+  m.on('click',()=>{show(m._idx,1);openPh(m._idx)});
+  toAdd.push(m);
+  const f=document.createElement('figure');f._idx=i;f.innerHTML=`<img loading="lazy" src="${img(r,'small')}" alt=""><figcaption>${esc(r.year||'')} ${esc(r.title||'')}</figcaption>`;f.onclick=()=>{show(f._idx,1);openPh(f._idx)};gal.appendChild(f);
+  M_MAP.set(r.id,{m,key,fig:f})
+ });
+ for(const [id,ex] of M_MAP){if(!want.has(id)){toRem.push(ex.m);if(ex.fig&&ex.fig.parentNode)ex.fig.remove();M_MAP.delete(id)}}
+ if(toRem.length)cg.removeLayers(toRem);
+ if(toAdd.length)cg.addLayers(toAdd);
+}
 function openPh(i){const r=recs[i];cur=i;$('#lbi').className='ph';$('#lbi').src=img(r,'large');$('#lbt').textContent=(r.year||'')+' '+(r.title||'');$('#lbl').href=FB+'/Record/'+encodeURIComponent(r.id);$('#lbl').textContent='Avaa Finnassa';$('#lb').classList.add('on')}
 const TR_CACHE=(()=>{try{return JSON.parse(localStorage.getItem('suomiennen_svfi_v1')||'{}')}catch(_){return{}}})();
 const SV_PLACES=[[/\bHelsingfors\b/gi,'Helsinki'],[/\bSödra hamnen\b/gi,'Eteläsatama'],[/\bNorra hamnen\b/gi,'Pohjoissatama'],[/\bSkatudden\b/gi,'Katajanokka'],[/\bKronohagen\b/gi,'Kruununhaka'],[/\bBrunnsparken\b/gi,'Kaivopuisto'],[/\bSveaborg\b/gi,'Suomenlinna'],[/\bSenatstorget\b/gi,'Senaatintori'],[/\bSalutorget\b/gi,'Kauppatori'],[/\bAlexandersgatan\b/gi,'Aleksanterinkatu'],[/\bUnionsgatan\b/gi,'Unioninkatu'],[/\bEsplanaden\b/gi,'Esplanadi'],[/\bRyska kyrkan\b/gi,'Uspenskin katedraali'],[/\bNikolaikyrkan\b/gi,'Tuomiokirkko'],[/\bTölö\b/gi,'Töölö'],[/\bBerghäll\b/gi,'Kallio'],[/\bSörnäs\b/gi,'Sörnäinen'],[/\bÅbo\b/gi,'Turku'],[/\bTammerfors\b/gi,'Tampere'],[/\bUleåborg\b/gi,'Oulu'],[/\bViborg\b/gi,'Viipuri']];
