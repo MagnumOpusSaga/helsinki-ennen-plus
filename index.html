@@ -173,6 +173,7 @@ h2{text-transform:uppercase;letter-spacing:.04em}
 <footer>Kuvat: <a href="https://www.finna.fi/">Finna</a>, pääosin <a href="https://hkm.finna.fi/">Helsingin kaupunginmuseo</a> ja muut arkistot; lisenssi (CC BY 4.0 / PDM / muu) näkyy jokaisessa kuvassa, kunnioita sitä. Lehdet: <a href="https://digi.kansalliskirjasto.fi/">Kansalliskirjaston digi</a> (Korp, Kielipankki). Kartta: © OpenStreetMap, Esri.<div class="eco">Branthin Labs: <a href="https://branthinlabs.com">Kaikki työkalut</a><a href="https://lahtevat.fi">Lähtevät junat</a><a href="https://paivanlounas.fi">Päivän lounas</a><a href="https://kaupatauki.fi">Kaupat auki</a><a href="https://parkpenny.com">Parkpenny</a></div></footer>
 </aside>
 <div id="menu"><button class="tb x" id="menuX" type="button">Sulje</button>
+<div class="q"><label for="cityS">Kaupunki</label><select id="cityS"></select></div>
 <form class="q" id="fa"><label for="addr">Osoite</label><input id="addr" placeholder="Esplanadi 5"><button>Hae</button></form>
 <form class="q" id="fk"><label for="kw">Hae kuvista</label><input id="kw" placeholder="tori"><button>Hae</button></form>
 <form class="q" id="fy"><label for="y1">Vuodet</label><input id="y1" type="number" min="1850" max="1979" placeholder="alkaen"><input id="y2" type="number" min="1850" max="1979" placeholder="asti"><button>Näytä</button></form>
@@ -208,16 +209,24 @@ map.on('moveend',()=>{clearTimeout(timer);timer=setTimeout(load,500)});
 function status(t){$('#status').textContent=t}
 function pt(r){for(const g of r.geoLocations||[]){const m=/^POINT\s*\(\s*([\d.\-]+)\s+([\d.\-]+)\s*\)/.exec(g);if(m)return[+m[2],+m[1]]}return null}
 const img=(r,s)=>r.images&&r.images[0]?FB+r.images[0].replace('size=large','size='+s):'';
-const BADT=/muotokuva|ateljeekuva|henkilökuva|porträtt|ryhmäkuva|ryhmä|joukko|perhe|perheen|henkilö|portr|sisätila|sisäkuva|sisustus|sisältä|interiör|kokous|juhla|häät|hautajai|esine|esineet|näyttely|vauva|lapsi|lapset|pariskunta|rouva|herra|varatuomari|tohtori|professori|neiti|koira|hevonen|asetelma|piirros|kartta|mainos|kortti|asiakirja|julistus|\bkuva\b$/i;
+const BADT=/sairaanhoitaja|lääkäri|\bpoika\b|\btyttö\b|abiturientti|ylioppilas|rintakuva|siskon|muotokuva|ateljeekuva|henkilökuva|porträtt|ryhmäkuva|ryhmä|joukko|perhe|perheen|henkilö|portr|sisätila|sisäkuva|sisustus|sisältä|interiör|kokous|juhla|häät|hautajai|esine|esineet|näyttely|vauva|lapsi|lapset|pariskunta|rouva|herra|varatuomari|tohtori|professori|neiti|koira|hevonen|asetelma|piirros|kartta|mainos|kortti|asiakirja|julistus|\bkuva\b$/i;
 let showD=false,lastQk='';
+const CITIES=[['Helsinki',60.1699,24.9384],['Espoo',60.2055,24.6559],['Vantaa',60.2934,25.0378],['Tampere',61.4978,23.7610],['Turku',60.4518,22.2666],['Oulu',65.0121,25.4651],['Jyväskylä',62.2426,25.7473],['Lahti',60.9827,25.6612],['Kuopio',62.8924,27.6770],['Pori',61.4851,21.7974],['Vaasa',63.0951,21.6165],['Joensuu',62.6010,29.7636],['Lappeenranta',61.0587,28.1887],['Hämeenlinna',60.9959,24.4643],['Viipuri',60.7094,28.7519]];
+let city='Helsinki',isHel=true;
+const GOODS=/rakennu|katu|kadut|\btie\b|esplanadi|bulevardi|kuja|polku|väylä|penger|tori|aukio|silta|sillat|kirkko|kirkot|talo|talot|asema|satama|puisto|kaupunkikuva|kaupunkinäkym|maisema|panoraama|joki|koski|järvi|ranta|tehdas|linna|koulu|sairaala|hotelli|teatteri|raatihuone|torni|näkymä|ilmakuva|saari|lahti|niemi|kallio|byggnad|gator|stadsmilj|parker|broar|hamn|kyrka|kyrkor|landskap|\bvy\b|torg|\bbro\b|fabrik|station|ravintola|kauppa|rautatie|laituri|piha|kortteli|kaupunginosa|kaupunki/i;
+const BADS=/muotokuva|ryhmäkuva|henkilökuva|perhe|henkilö|ihmiset|lapset|naiset|miehet|vauva|häät|hautajai|juhlat|porträtt|grupp|familj|personer|barn|kvinnor|bröllop|sotilaat|upseerit|urheilijat|opiskelijat|oppilaat|pojat|tytöt|työntekijät|työmiehet|ammatit|vierailu/i;
+function okRec(r){const sub=(r.subjects||[]).map(x=>[].concat(x).join(' ')).join(' | ');if(BADS.test(sub))return false;return GOODS.test(sub+' '+(r.title||''))}
+function setCity(){const c=map.getCenter();let b='',d=1e9;for(const x of CITIES){const dd=Math.hypot((x[1]-c.lat)*111,(x[2]-c.lng)*(111*Math.cos(x[1]*Math.PI/180)));if(dd<d){d=dd;b=x[0]}}if(d>35)b='';
+ if(b!==city){const was=isHel;city=b;isHel=b==='Helsinki';$('#brand p').textContent=b||'Suomi';$('#cityS').value=b;$('#hk').style.display=isHel?'':'none';if(was!==isHel)setBm()}}
+map.on('moveend',setCity);
 async function load(){
  const my=++seq,b=map.getBounds(),[a,z]=yr||[DEC[dec][0],DEC[dec][1]];status('Haetaan kuvia…');
- const base=F+'?type=AllFields&lookfor='+encodeURIComponent(kw)+'&filter[]=online_boolean:1&filter[]=format:"0/Image/"'+($('#onlyhkm').checked?'&filter[]=building:"0/HKM/"':'')+
+ const base=F+'?type=AllFields&lookfor='+encodeURIComponent(kw)+'&filter[]=online_boolean:1&filter[]=format:"0/Image/"'+(isHel&&$('#onlyhkm').checked?'&filter[]=building:"0/HKM/"':'')+
  '&filter[]='+encodeURIComponent(`search_daterange_mv:"[${a} TO ${z}]"`)+'&filter[]='+encodeURIComponent(`location_geo:"intersects(ENVELOPE(${b.getWest()},${b.getEast()},${b.getNorth()},${b.getSouth()}))"`)+
- '&limit=100&sort=relevance&'+['title','id','year','geoLocations','images','imageRights','nonPresenterAuthors','buildings'].map(f=>'field[]='+f).join('&');
+ '&limit=100&sort=relevance&'+['title','id','year','geoLocations','images','imageRights','nonPresenterAuthors','buildings','subjects'].map(f=>'field[]='+f).join('&');
  const out=[];let total=0;
  try{const js=await Promise.all([1,2,3,4].map(p=>fetch(base+'&page='+p).then(r=>r.json()).catch(()=>({records:[]}))));if(my!=seq)return;total=(js[0]&&js[0].resultCount)||0;
-  for(const j of js)for(const r of j.records||[]){const c=pt(r);if(c&&r.images&&r.images.length&&!BADT.test(r.title||'')){r._c=c;out.push(r)}}
+  for(const j of js)for(const r of j.records||[]){const c=pt(r);if(c&&r.images&&r.images.length&&!BADT.test(r.title||'')&&okRec(r)){r._c=c;out.push(r)}}
   if(!out.length&&!js.some(j=>j.records&&j.records.length))throw new Error('ei vastausta')}catch(e){status('Finna ei vastannut ('+(e&&e.message||e)+'). Avaa tiedosto oikeassa selaimessa (Chrome, Safari, Firefox), ei Clauden esikatselussa.');return}
  {const qk=[dec,yr,kw,$('#onlyhkm').checked].join('|'),curId=recs[cur]&&recs[cur].id;if(qk!==lastQk){recs=[];lastQk=qk}const have=new Set(recs.map(r=>r.id));for(const r of out)if(!have.has(r.id))recs.push(r);recs.sort((x,y)=>(+x.year||0)-(+y.year||0));cur=curId?recs.findIndex(r=>r.id===curId):-1}prepare(recs);draw();status(`${recs.length} kuvaa kartalla (${total} osumaa alueella)`);refine(my)}
 
@@ -340,7 +349,7 @@ const BM=[[['Senaatinkartta_1870','Senaatin kartta 1870'],['Asemakaavakartta_187
 let bmLayer=null;
 function applyBm(){if(bmLayer){map.removeLayer(bmLayer);bmLayer=null}const v=$('#bm').value;if(!v)return;
  bmLayer=L.tileLayer.wms(HEL,{layers:'avoindata:'+v,format:'image/png',transparent:true,version:'1.1.1',maxZoom:19,opacity:+$('#op').value,attribution:'Kartat © Helsingin kaupunki, kaupunkimittauspalvelut (CC BY 4.0)'}).addTo(map);bmLayer.getContainer().style.mixBlendMode='multiply'}
-function setBm(){const l=yr?[]:(BM[dec]||[]);$('#bm').innerHTML='<option value="">Ei vanhaa taustaa</option>'+l.map(x=>`<option value="${x[0]}">${x[1]}</option>`).join('');if(l.length)$('#bm').value=l[0][0];applyBm()}
+function setBm(){const l=(yr||!isHel)?[]:(BM[dec]||[]);$('#bm').innerHTML='<option value="">Ei vanhaa taustaa</option>'+l.map(x=>`<option value="${x[0]}">${x[1]}</option>`).join('');if(l.length)$('#bm').value=l[0][0];applyBm()}
 $('#bm').onchange=applyBm;$('#op').oninput=()=>{if(bmLayer)bmLayer.setOpacity(+$('#op').value)};
 let pl=null;$('#play').onclick=()=>{if(pl){clearInterval(pl);pl=null;$('#play').textContent='Aikakone';return}$('#play').textContent='Pysäytä';const step=()=>{let n=(yr?0:dec)+1;if(n<0||n>8)n=0;document.querySelector(`.chip[data-i="${n}"]`).click()};step();pl=setInterval(step,6000)};
 
@@ -407,6 +416,7 @@ $('#qopts').onclick=e=>{const b=e.target.closest('button[data-qd]');if(!b||qAnsw
 setBm();load();lehdet();
 
 const B=document.body;
+$('#cityS').innerHTML='<option value="">Suomi</option>'+CITIES.map(x=>`<option>${x[0]}</option>`).join('');$('#cityS').value=city;$('#cityS').onchange=()=>{const x=CITIES.find(c=>c[0]===$('#cityS').value);if(x){map.setView([x[1],x[2]],14);B.classList.remove('menu')}};
 $('#menuBtn').onclick=()=>{B.classList.toggle('menu');B.classList.remove('side')};
 $('#lehtiBtn').onclick=()=>{B.classList.toggle('side');B.classList.remove('menu')};
 $('#sideX').onclick=()=>B.classList.remove('side');
