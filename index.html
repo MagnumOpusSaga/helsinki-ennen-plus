@@ -288,15 +288,30 @@ function draw(){cg.clearLayers();$('#gal').innerHTML='';
   m.on('click',()=>{show(i,1);openPh(i)});cg.addLayer(m);
   const f=document.createElement('figure');f.innerHTML=`<img loading="lazy" src="${img(r,'small')}" alt=""><figcaption>${esc(r.year||'')} ${esc(r.title||'')}</figcaption>`;f.onclick=()=>{show(i,1);openPh(i)};$('#gal').appendChild(f)})}
 function openPh(i){const r=recs[i];cur=i;$('#lbi').className='ph';$('#lbi').src=img(r,'large');$('#lbt').textContent=(r.year||'')+' '+(r.title||'');$('#lbl').href=FB+'/Record/'+encodeURIComponent(r.id);$('#lbl').textContent='Avaa Finnassa';$('#lb').classList.add('on')}
+const TR_CACHE=(()=>{try{return JSON.parse(localStorage.getItem('suomiennen_svfi_v1')||'{}')}catch(_){return{}}})();
+const SV_PLACES=[[/\bHelsingfors\b/gi,'Helsinki'],[/\bSödra hamnen\b/gi,'Eteläsatama'],[/\bNorra hamnen\b/gi,'Pohjoissatama'],[/\bSkatudden\b/gi,'Katajanokka'],[/\bKronohagen\b/gi,'Kruununhaka'],[/\bBrunnsparken\b/gi,'Kaivopuisto'],[/\bSveaborg\b/gi,'Suomenlinna'],[/\bSenatstorget\b/gi,'Senaatintori'],[/\bSalutorget\b/gi,'Kauppatori'],[/\bAlexandersgatan\b/gi,'Aleksanterinkatu'],[/\bUnionsgatan\b/gi,'Unioninkatu'],[/\bEsplanaden\b/gi,'Esplanadi'],[/\bRyska kyrkan\b/gi,'Uspenskin katedraali'],[/\bNikolaikyrkan\b/gi,'Tuomiokirkko'],[/\bTölö\b/gi,'Töölö'],[/\bBerghäll\b/gi,'Kallio'],[/\bSörnäs\b/gi,'Sörnäinen'],[/\bÅbo\b/gi,'Turku'],[/\bTammerfors\b/gi,'Tampere'],[/\bUleåborg\b/gi,'Oulu'],[/\bViborg\b/gi,'Viipuri']];
+const FI_HINT=/\b(ja|sekä|tai|nähtynä|näkymä|kuvattu|katu|tori|kirkko|talo|rakennus|kaupunginosa|eteläsatama|rautatieasema|suomenlinna|kauppatori|senaatintori|pohjoiseen|etelään|itään|länteen)\b/i;
+const SV_HINT=/\b(och|från|vid|med|mot|på|till|över|samt|den|det|som|av|för|gatan|torget|kyrkan|hamnen|staden|utsikt|vy|hus|byggnad|bron|parken|kajen|stranden|hörnet|norr|söder|öster|väster|helsingfors|skatudden|kronohagen|brunnsparken|sveaborg|åbo|tammerfors|uleåborg|viborg)\b/i;
+function isSv(t){if(!t||t.length<4)return false;const sv=(t.match(new RegExp(SV_HINT.source,'gi'))||[]).length,fi=(t.match(new RegExp(FI_HINT.source,'gi'))||[]).length;return sv>0&&sv>=fi}
+async function trSvFi(t){
+ if(TR_CACHE[t])return TR_CACHE[t];
+ let pre=t;for(const[re,rep]of SV_PLACES)pre=pre.replace(re,rep);
+ try{const j=await (await fetch('https://api.mymemory.translated.net/get?q='+encodeURIComponent(pre.slice(0,450))+'&langpair=sv|fi')).json();
+  let tr=(j&&j.responseData&&j.responseData.translatedText)||pre;
+  for(const[re,rep]of SV_PLACES)tr=tr.replace(re,rep);
+  TR_CACHE[t]=tr;try{localStorage.setItem('suomiennen_svfi_v1',JSON.stringify(TR_CACHE))}catch(_){}
+  return tr}catch(_){return pre}
+}
 function show(i,q){cur=i;if(!q)document.body.classList.add('side');const r=recs[i],au=(r.nonPresenterAuthors||[]).map(a=>a.name).join(', '),org=r.buildings&&r.buildings[0]?r.buildings[0].translated:'',rt=r.imageRights||{};
  drawCone(r);const br=parseBearing(r.title);
  const pr=r._prec||'d',bCls=(pr==='osoite'||pr==='a'||pr==='k')?'pill-osoite':((pr==='arvaus_v5'||pr==='visual_v5'||pr==='d')?'pill-arvaus':'pill-otsikosta');
  const bTxt=(pr==='osoite'||pr==='a'||pr==='k')?'Osoite':((pr==='arvaus_v5'||pr==='visual_v5'||pr==='d')?'Mallin arvio':'Otsikosta');
  $('#detail').innerHTML=`<img class="big" src="${img(r,'large')}" alt="${esc(r.title)}">
- <h2 style="margin-top:8px">${esc(r.title)}</h2>
+ <h2 id="phTitle" style="margin-top:8px">${esc(r.title)}</h2><div class="meta" id="phOrig" style="display:none;margin-top:-4px;margin-bottom:4px;font-style:italic"></div>
  <div class="meta">${esc(r.year||'')}${au?' · '+esc(au):''}${org?' · '+esc(org):''}${br?' · Kuvaussuunta: '+br.lbl:''}<br>Sijainti: <span id="ploc">${PL[pr]||pr}</span><br>Lisenssi: ${rt.link?`<a href="${esc(rt.link)}">${esc(rt.copyright)}</a>`:esc(rt.copyright||'katso Finna')} · <a href="${FB}/Record/${encodeURIComponent(r.id)}" target="_blank" rel="noopener">Finnassa</a></div>
  ${beforeAfter(r)}
  <div class="nav"><button class="btn" id="pv">Edellinen</button><button class="btn" id="nx">Seuraava</button><button class="btn" id="zm">Kartalle</button><button class="btn" id="shLink">Jaa paikka</button><button class="btn" id="pk">Korjaa paikka</button></div>`;
+ if(isSv(r.title)){const wantId=r.id;trSvFi(r.title).then(fi=>{if(recs[cur]&&recs[cur].id===wantId&&fi&&fi.toLowerCase()!==(r.title||'').toLowerCase()){$('#phTitle').textContent=fi;const o=$('#phOrig');o.style.display='block';o.textContent='Alkuperäinen (sv): '+r.title}})}
  $('#pv').onclick=()=>show((cur+recs.length-1)%recs.length);$('#nx').onclick=()=>show((cur+1)%recs.length);$('#pk').onclick=()=>pick(r);$('#zm').onclick=()=>map.setView(r._c,Math.max(map.getZoom(),17));
  $('#shLink').onclick=async()=>{const u=location.origin+location.pathname+'#'+[r._c[0].toFixed(5),r._c[1].toFixed(5),17,dec].join(',');try{await navigator.clipboard.writeText(u);status('Linkki tähän paikkaan kopioitu leikepöydälle')}catch(_){status(u)}};
  const g=guess(r.title);$('#lterm').value=g;const y=+r.year;if(g)lehdet(y?[y-3,y+3]:null)}
