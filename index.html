@@ -232,7 +232,7 @@ const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:
 const sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,keepBuffer:6,updateWhenZooming:true,updateWhenIdle:false,attribution:'Esri'});
 setTimeout(()=>{for(const [z,x1,x2,y1,y2] of [[5,17,18,7,9],[6,35,37,15,18]])for(let x=x1;x<=x2;x++)for(let y=y1;y<=y2;y++){const im=new Image();im.src=`https://tile.openstreetmap.org/${z}/${x}/${y}.png`}},1200);
 L.control.zoom({position:'bottomright'}).addTo(map);L.control.layers({'Kartta':osm,'Ilmakuva (nyt)':sat},null,{position:'bottomright'}).addTo(map);
-const cg=L.markerClusterGroup({maxClusterRadius:55,disableClusteringAtZoom:17,iconCreateFunction:c=>{const n=c.getChildCount(),ch=c.getAllChildMarkers(),r=(ch[0]||{})._rec,u=r?img(r,'small'):'',z=n>99?58:n>20?54:48;return L.divIcon({html:'<div class="cl" style="width:'+z+'px;height:'+z+'px;background-image:url('+u+')"><b>'+n+'</b></div>',className:'',iconSize:[z,z]})}}).addTo(map);
+const cg=L.markerClusterGroup({maxClusterRadius:55,disableClusteringAtZoom:17,removeOutsideVisibleBounds:false,animateAddingMarkers:false,iconCreateFunction:c=>{const n=c.getChildCount(),ch=c.getAllChildMarkers(),r=(ch[0]||{})._rec,u=r?img(r,'small'):'',z=n>99?58:n>20?54:48;return L.divIcon({html:'<div class="cl" style="width:'+z+'px;height:'+z+'px;background-image:url('+u+')"><b>'+n+'</b></div>',className:'',iconSize:[z,z]})}}).addTo(map);
 $('#chips').innerHTML=DEC.map((d,i)=>`<span class="chip${i==dec?' on':''}" data-i="${i}">${d[2]}</span>`).join('');
 $('#chips').onclick=e=>{const i=e.target.dataset.i;if(i==null)return;setTimeout(setBm,0);dec=+i;yr=null;$('#y1').value=$('#y2').value='';document.querySelectorAll('.chip').forEach((c,j)=>c.classList.toggle('on',j==dec));load();if(cur<0)lehdet()};
 $('#fk').onsubmit=e=>{e.preventDefault();kw=$('#kw').value.trim();load()};
@@ -256,7 +256,7 @@ function setCity(){const c=map.getCenter();let b='',d=1e9;for(const x of CITIES)
  if(b!==city){const was=isHel;city=b;isHel=b==='Helsinki';$('#cityS').value=b;$('#hk').style.display=isHel?'':'none';if(was!==isHel){try{setBm()}catch(_){}}}}
 map.on('moveend',setCity);
 async function load(){
- const my=++seq,b=map.getBounds(),[a,z]=yr||[DEC[dec][0],DEC[dec][1]];status('Haetaan kuvia…');
+ const my=++seq,b=map.getBounds().pad(0.6),[a,z]=yr||[DEC[dec][0],DEC[dec][1]];status('Haetaan kuvia…');
  const base=F+'?type=AllFields&lookfor='+encodeURIComponent(kw)+'&filter[]=online_boolean:1&filter[]=format:"0/Image/"'+(isHel&&$('#onlyhkm').checked?'&filter[]=building:"0/HKM/"':'')+
  '&filter[]='+encodeURIComponent(`search_daterange_mv:"[${a} TO ${z}]"`)+'&filter[]='+encodeURIComponent(`location_geo:"intersects(ENVELOPE(${b.getWest()},${b.getEast()},${b.getNorth()},${b.getSouth()}))"`)+
  '&limit=100&sort=relevance&'+['title','id','year','geoLocations','images','imageRights','nonPresenterAuthors','buildings','subjects'].map(f=>'field[]='+f).join('&');
