@@ -184,7 +184,7 @@ h2{text-transform:uppercase;letter-spacing:.04em}
 </aside>
 <div id="menu"><button class="tb x" id="menuX" type="button">Sulje</button>
 <div class="q"><label for="cityS">Kaupunki</label><select id="cityS"></select></div>
-<form class="q" id="fa"><label for="addr">Osoite</label><input id="addr" placeholder="Esplanadi 5"><button>Hae</button></form>
+<form class="q" id="fa"><label for="addr">Osoite</label><input id="addr" placeholder="Esim. Hämeenkatu 10, Tampere"><button>Hae</button></form>
 <form class="q" id="fk"><label for="kw">Hae kuvista</label><input id="kw" placeholder="tori"><button>Hae</button></form>
 <form class="q" id="fy"><label for="y1">Vuodet</label><input id="y1" type="number" min="1850" max="1979" placeholder="alkaen"><input id="y2" type="number" min="1850" max="1979" placeholder="asti"><button>Näytä</button></form>
 <div class="q"><label for="bm">Vanha kartta</label><select id="bm"></select></div>
@@ -230,8 +230,9 @@ $('#chips').innerHTML=DEC.map((d,i)=>`<span class="chip${i==dec?' on':''}" data-
 $('#chips').onclick=e=>{const i=e.target.dataset.i;if(i==null)return;setTimeout(setBm,0);dec=+i;yr=null;$('#y1').value=$('#y2').value='';document.querySelectorAll('.chip').forEach((c,j)=>c.classList.toggle('on',j==dec));load();if(cur<0)lehdet()};
 $('#fk').onsubmit=e=>{e.preventDefault();kw=$('#kw').value.trim();load()};
 $('#fa').onsubmit=async e=>{e.preventDefault();const q=$('#addr').value.trim();if(!q)return;
- try{const j=await (await fetch('https://photon.komoot.io/api/?limit=1&bbox=24.80,60.10,25.25,60.30&q='+encodeURIComponent(q+', Helsinki'))).json();const f=j.features&&j.features[0];
- if(f){const c=[f.geometry.coordinates[1],f.geometry.coordinates[0]];map.setView(c,17);L.popup().setLatLng(c).setContent(esc([f.properties.name,f.properties.street,f.properties.housenumber].filter(Boolean).join(' '))).openOn(map)}else status('Osoitetta ei löytynyt')}catch(_){status('Osoitehaku ei onnistunut')}};
+ const qFull=/,/.test(q)?q:(city?q+', '+city:q+', Finland');
+ try{const j=await (await fetch('https://photon.komoot.io/api/?limit=1&bbox=19.0,59.4,31.6,70.2&q='+encodeURIComponent(qFull))).json();const f=j.features&&j.features[0];
+ if(f){const c=[f.geometry.coordinates[1],f.geometry.coordinates[0]];map.setView(c,17);B.classList.remove('menu');L.popup().setLatLng(c).setContent(esc([f.properties.name,f.properties.street,f.properties.housenumber,f.properties.city].filter(Boolean).join(' '))).openOn(map)}else status('Osoitetta ei löytynyt')}catch(_){status('Osoitehaku ei onnistunut')}};
 $('#onlyhkm').onchange=load;$('#tog').onclick=()=>{const g=$('#gal');g.classList.toggle('on');$('#tog').textContent=g.classList.contains('on')?'Kartta':'Kuvat'};
 map.on('moveend',()=>{clearTimeout(timer);timer=setTimeout(load,500)});
 function status(t){$('#status').textContent=t}
