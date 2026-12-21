@@ -75,7 +75,7 @@ mark{background:var(--mark,#ffe08a);color:inherit;padding:0 1px}
 .eco a{margin-right:8px}
 footer{font-size:11px;color:var(--mute);margin-top:18px}
 /* map items */
-.cl{width:38px;height:38px;border-radius:var(--r,2px);background:var(--ink);color:var(--bg);font-weight:600;font-size:14px;display:flex;align-items:center;justify-content:center}
+.cl{position:relative;border-radius:50%;background:#888 center/cover;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.35)}.cl b{position:absolute;right:-6px;bottom:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--ink);color:var(--bg);font:600 12px/20px var(--body);text-align:center}
 .pin{width:30px;height:40px}.pin svg{display:block}.pin.guess{opacity:.78}
 .gps-dot{width:14px;height:14px;border-radius:50%;background:#1a73e8;border:2px solid #fff}
 .leaflet-marker-draggable .pin{cursor:move}
@@ -197,7 +197,7 @@ const map=L.map('map',{zoomControl:false}).setView([60.1699,24.9384],14);
 const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
 const sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Esri'});
 L.control.zoom({position:'bottomright'}).addTo(map);L.control.layers({'Kartta':osm,'Ilmakuva (nyt)':sat},null,{position:'bottomright'}).addTo(map);
-const cg=L.markerClusterGroup({maxClusterRadius:55,iconCreateFunction:c=>L.divIcon({html:'<div class="cl">'+c.getChildCount()+'</div>',className:'',iconSize:[44,44]})}).addTo(map);
+const cg=L.markerClusterGroup({maxClusterRadius:55,iconCreateFunction:c=>{const n=c.getChildCount(),ch=c.getAllChildMarkers(),r=(ch[0]||{})._rec,u=r?img(r,'small'):'',z=n>99?58:n>20?54:48;return L.divIcon({html:'<div class="cl" style="width:'+z+'px;height:'+z+'px;background-image:url('+u+')"><b>'+n+'</b></div>',className:'',iconSize:[z,z]})}}).addTo(map);
 $('#chips').innerHTML=DEC.map((d,i)=>`<span class="chip${i==dec?' on':''}" data-i="${i}">${d[2]}</span>`).join('');
 $('#chips').onclick=e=>{const i=e.target.dataset.i;if(i==null)return;setTimeout(setBm,0);dec=+i;yr=null;$('#y1').value=$('#y2').value='';document.querySelectorAll('.chip').forEach((c,j)=>c.classList.toggle('on',j==dec));load();if(cur<0)lehdet()};
 $('#fk').onsubmit=e=>{e.preventDefault();kw=$('#kw').value.trim();load()};
@@ -274,7 +274,7 @@ function draw(){cg.clearLayers();$('#gal').innerHTML='';
  recs.forEach((r,i)=>{
   if(r._prec==='d'&&!showD){r._m=null;return}
   let pos=r._c;if(r._prec==='p'){const g=r._c.join(),k=used[g]=(used[g]||0)+1;if(k>1){const a=k*2.4,rad=0.00022*Math.sqrt(k);pos=[r._c[0]+rad*Math.sin(a),r._c[1]+rad*Math.cos(a)*2]}}
-  const m=L.marker(pos,{icon:icon(r),draggable:dragOn});r._m=m;m.bindTooltip(`<img src="${img(r,'medium')}" alt="">${esc(r.year||'')} ${esc(r.title||'')}`,{className:'tt',direction:'right',opacity:1});m.on('dragend',ev=>{const p=ev.target.getLatLng();r._c=[p.lat,p.lng];r._prec='k';COR[r.id]=[+p.lat.toFixed(6),+p.lng.toFixed(6)];saveCor();m.setIcon(icon(r));locLabel(r)});
+  const m=L.marker(pos,{icon:icon(r),draggable:dragOn});m._rec=r;r._m=m;m.bindTooltip(`<img src="${img(r,'medium')}" alt="">${esc(r.year||'')} ${esc(r.title||'')}`,{className:'tt',direction:'right',opacity:1});m.on('dragend',ev=>{const p=ev.target.getLatLng();r._c=[p.lat,p.lng];r._prec='k';COR[r.id]=[+p.lat.toFixed(6),+p.lng.toFixed(6)];saveCor();m.setIcon(icon(r));locLabel(r)});
   m.on('click',()=>{show(i,1);openPh(i)});cg.addLayer(m);
   const f=document.createElement('figure');f.innerHTML=`<img loading="lazy" src="${img(r,'small')}" alt=""><figcaption>${esc(r.year||'')} ${esc(r.title||'')}</figcaption>`;f.onclick=()=>{show(i,1);openPh(i)};$('#gal').appendChild(f)})}
 function openPh(i){const r=recs[i];cur=i;$('#lbi').className='ph';$('#lbi').src=img(r,'large');$('#lbt').textContent=(r.year||'')+' '+(r.title||'');$('#lbl').href=FB+'/Record/'+encodeURIComponent(r.id);$('#lbl').textContent='Avaa Finnassa';$('#lb').classList.add('on')}
