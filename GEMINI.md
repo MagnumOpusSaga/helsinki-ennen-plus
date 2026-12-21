@@ -8,3 +8,4 @@ Tässä repossa työskentelee kaksi tekoälyä samaan aikaan. Noudata näitä ai
 4. Tee pieniä committeja ja pushaa vasta, kun sivu toimii (ei JS-virheitä).
 5. Älä muuta tiedostoa `CNAME` äläkä DNS-asetuksia. Domain on suomiennen.fi.
 6. Kuvissa vain rakennukset ja maisemat, ei muotokuvia eikä ryhmäkuvia. Kuvien tulee olla oikeilla paikoillaan.
+7. Älä poista tai muuta AdSense-koodia (`<script ... adsbygoogle.js>` ja `<meta name="google-adsense-account">` index.html:n `<head>`-osassa) äläkä tiedostoa `ads.txt`.
