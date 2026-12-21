@@ -319,7 +319,7 @@ function draw(){
  recs.forEach((r,i)=>{
   if(r._prec==='d'&&!showD){r._m=null;return}
   want.add(r.id);
-  let pos=r._c;if(r._prec==='p'){const g=r._c.join(),k=used[g]=(used[g]||0)+1;if(k>1){const a=k*2.4,rad=0.00022*Math.sqrt(k);pos=[r._c[0]+rad*Math.sin(a),r._c[1]+rad*Math.cos(a)*2]}}
+  let pos=r._c;const g=r._c[0].toFixed(4)+','+r._c[1].toFixed(4),k=used[g]=(used[g]||0)+1;if(k>1){const a=k*2.4,rad=0.00016*Math.sqrt(k);pos=[r._c[0]+rad*Math.sin(a),r._c[1]+rad*Math.cos(a)*2]}
   const key=pos[0].toFixed(6)+','+pos[1].toFixed(6)+'|'+(r._prec||'d')+'|'+(dragOn?1:0);
   const ex=M_MAP.get(r.id);
   if(ex&&ex.key===key){ex.m._rec=r;ex.m._idx=i;ex.fig._idx=i;r._m=ex.m;return}
