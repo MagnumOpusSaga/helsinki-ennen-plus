@@ -17,7 +17,7 @@ button,input,select{font:inherit;color:inherit}
 h1,h2{font-family:var(--head);font-weight:var(--hw,600);margin:0}
 #app{position:fixed;inset:0;display:flex;flex-direction:column}
 #mapbox{position:relative;flex:1;min-height:0}
-#map{position:absolute;inset:0;background:var(--mapbg,#ddd);font-family:var(--body)}
+#map{position:absolute;inset:0;background:#aad3df;font-family:var(--body)}
 #top{position:relative;z-index:1100}
 .tb,.btn{background:none;border:0;border-radius:var(--r,2px);padding:6px 10px;cursor:pointer;color:var(--ink)}
 .btn{border:1px solid var(--line);background:var(--panel)}
@@ -153,7 +153,7 @@ h2{text-transform:uppercase;letter-spacing:.04em}
 <body class="vb">
 <div id="app">
 <header id="top">
-<div id="brand"><h1>Suomi ennen</h1><p>Helsinki</p></div>
+<div id="brand"><h1>Suomi ennen</h1></div>
 <nav id="decades" aria-label="Vuosikymmen"><div class="chips" id="chips"></div></nav>
 <div id="tools"><button class="tb" id="tog" type="button">Kuvat</button><button class="tb" id="lehtiBtn" type="button">Lehdet</button><button class="tb" id="menuBtn" type="button">Valikko</button></div>
 </header>
@@ -193,9 +193,11 @@ const F='https://api.finna.fi/v1/search',FB='https://www.finna.fi',KORP='https:/
 const DEC=[[1850,1899,'–1899'],[1900,1909,'1900'],[1910,1919,'1910'],[1920,1929,'1920'],[1930,1939,'1930'],[1940,1949,'1940'],[1950,1959,'1950'],[1960,1969,'1960'],[1970,1979,'1970'],[1850,1979,'Kaikki']];
 let yr=null,dec=1,kw='',recs=[],cur=-1,seq=0,timer;
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const map=L.map('map',{zoomControl:false}).setView([60.1699,24.9384],14);
-const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
-const sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Esri'});
+const FIN_BOUNDS=[[59.0,18.0],[70.6,33.0]];
+const map=L.map('map',{zoomControl:false,minZoom:5,maxZoom:19,maxBounds:FIN_BOUNDS,maxBoundsViscosity:0.9,zoomSnap:0.5,wheelPxPerZoomLevel:80,inertiaDeceleration:2400}).setView([60.1699,24.9384],14);
+const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,keepBuffer:8,updateWhenZooming:true,updateWhenIdle:false,attribution:'© OpenStreetMap'}).addTo(map);
+const sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,keepBuffer:6,updateWhenZooming:true,updateWhenIdle:false,attribution:'Esri'});
+setTimeout(()=>{for(const [z,x1,x2,y1,y2] of [[5,17,18,7,9],[6,35,37,15,18]])for(let x=x1;x<=x2;x++)for(let y=y1;y<=y2;y++){const im=new Image();im.src=`https://tile.openstreetmap.org/${z}/${x}/${y}.png`}},1200);
 L.control.zoom({position:'bottomright'}).addTo(map);L.control.layers({'Kartta':osm,'Ilmakuva (nyt)':sat},null,{position:'bottomright'}).addTo(map);
 const cg=L.markerClusterGroup({maxClusterRadius:55,disableClusteringAtZoom:17,iconCreateFunction:c=>{const n=c.getChildCount(),ch=c.getAllChildMarkers(),r=(ch[0]||{})._rec,u=r?img(r,'small'):'',z=n>99?58:n>20?54:48;return L.divIcon({html:'<div class="cl" style="width:'+z+'px;height:'+z+'px;background-image:url('+u+')"><b>'+n+'</b></div>',className:'',iconSize:[z,z]})}}).addTo(map);
 $('#chips').innerHTML=DEC.map((d,i)=>`<span class="chip${i==dec?' on':''}" data-i="${i}">${d[2]}</span>`).join('');
@@ -209,15 +211,15 @@ map.on('moveend',()=>{clearTimeout(timer);timer=setTimeout(load,500)});
 function status(t){$('#status').textContent=t}
 function pt(r){for(const g of r.geoLocations||[]){const m=/^POINT\s*\(\s*([\d.\-]+)\s+([\d.\-]+)\s*\)/.exec(g);if(m)return[+m[2],+m[1]]}return null}
 const img=(r,s)=>r.images&&r.images[0]?FB+r.images[0].replace('size=large','size='+s):'';
-const BADT=/sairaanhoitaja|lääkäri|\bpoika\b|\btyttö\b|abiturientti|ylioppilas|rintakuva|siskon|muotokuva|ateljeekuva|henkilökuva|porträtt|ryhmäkuva|ryhmä|joukko|perhe|perheen|henkilö|portr|sisätila|sisäkuva|sisustus|sisältä|interiör|kokous|juhla|häät|hautajai|esine|esineet|näyttely|vauva|lapsi|lapset|pariskunta|rouva|herra|varatuomari|tohtori|professori|neiti|koira|hevonen|asetelma|piirros|kartta|mainos|kortti|asiakirja|julistus|\bkuva\b$/i;
+const BADT=/potretti|valokuvaamo|studio|suku|sisarus|veljeks|aviopari|kihlapari|morsian|sulhanen|rippikuva|koulukuva|luokkakuva|sairaanhoitaja|lääkäri|\bpoika\b|\btyttö\b|\bisä\b|\bäiti\b|mummo|vaari|isoisä|isoäiti|tytär|abiturientti|ylioppilas|rintakuva|siskon|muotokuva|ateljee|henkilökuva|porträtt|ryhmäkuva|ryhmä|joukko|perhe|perheen|henkilö|portr|sisätila|sisäkuva|sisustus|sisältä|interiör|kokous|juhla|häät|hautajai|esine|esineet|näyttely|vauva|lapsi|lapset|pariskunta|rouva|herra|varatuomari|tohtori|professori|neiti|koira|hevonen|asetelma|piirros|kartta|mainos|kortti|asiakirja|julistus|\bkuva\b$/i;
 let showD=false,lastQk='';
 const CITIES=[['Helsinki',60.1699,24.9384],['Espoo',60.2055,24.6559],['Vantaa',60.2934,25.0378],['Tampere',61.4978,23.7610],['Turku',60.4518,22.2666],['Oulu',65.0121,25.4651],['Jyväskylä',62.2426,25.7473],['Lahti',60.9827,25.6612],['Kuopio',62.8924,27.6770],['Pori',61.4851,21.7974],['Vaasa',63.0951,21.6165],['Joensuu',62.6010,29.7636],['Lappeenranta',61.0587,28.1887],['Hämeenlinna',60.9959,24.4643],['Viipuri',60.7094,28.7519]];
 let city='Helsinki',isHel=true;
-const GOODS=/rakennu|katu|kadut|\btie\b|esplanadi|bulevardi|kuja|polku|väylä|penger|tori|aukio|silta|sillat|kirkko|kirkot|talo|talot|asema|satama|puisto|kaupunkikuva|kaupunkinäkym|maisema|panoraama|joki|koski|järvi|ranta|tehdas|linna|koulu|sairaala|hotelli|teatteri|raatihuone|torni|näkymä|ilmakuva|saari|lahti|niemi|kallio|byggnad|gator|stadsmilj|parker|broar|hamn|kyrka|kyrkor|landskap|\bvy\b|torg|\bbro\b|fabrik|station|ravintola|kauppa|rautatie|laituri|piha|kortteli|kaupunginosa|kaupunki/i;
-const BADS=/muotokuva|ryhmäkuva|henkilökuva|perhe|henkilö|ihmiset|lapset|naiset|miehet|vauva|häät|hautajai|juhlat|porträtt|grupp|familj|personer|barn|kvinnor|bröllop|sotilaat|upseerit|urheilijat|opiskelijat|oppilaat|pojat|tytöt|työntekijät|työmiehet|ammatit|vierailu/i;
-function okRec(r){const sub=(r.subjects||[]).map(x=>[].concat(x).join(' ')).join(' | ');if(BADS.test(sub))return false;return GOODS.test(sub+' '+(r.title||''))}
+const GOODS=/rakennu|katu|kadut|\btie\b|esplanadi|bulevardi|kuja|polku|väylä|penger|tori|aukio|silta|sillat|kirkko|kirkot|talo|talot|asema|satama|puisto|kaupunkikuva|kaupunkinäkym|maisema|panoraama|joki|koski|järvi|ranta|tehdas|linna|koulu|sairaala|hotelli|teatteri|raatihuone|torni|näkymä|ilmakuva|saari|lahti|niemi|kallio|byggnad|gator|stadsmilj|parker|broar|hamn|kyrka|kyrkor|landskap|\bvy\b|torg|\bbro\b|fabrik|station|ravintola|kauppa|rautatie|laituri|piha|kortteli|kaupunginosa/i;
+const BADS=/potretti|valokuvaamo|ateljee|studio|suku|sisarus|veljeks|aviopari|kihlapari|morsian|sulhanen|rippikuva|koulukuva|luokkakuva|muotokuv|ryhmäkuv|henkilökuv|perhe|henkilö|ihmiset|ihmisiä|lapset|naiset|naisia|miehet|miehiä|nuoret|nuoria|vauva|häät|hautajai|juhlat|porträtt|grupp|familj|personer|barn|kvinnor|bröllop|sotilaat|sotilas|lotta|upseeri|urheilij|opiskelij|oppilaat|koululais|pojat|tytöt|työntekijät|työmiehet|ammatit|vierailu/i;
+function okRec(r){const sub=(r.subjects||[]).map(x=>[].concat(x).join(' ')).join(' | '),txt=sub+' '+(r.title||'');if(BADS.test(txt))return false;return GOODS.test(txt)}
 function setCity(){const c=map.getCenter();let b='',d=1e9;for(const x of CITIES){const dd=Math.hypot((x[1]-c.lat)*111,(x[2]-c.lng)*(111*Math.cos(x[1]*Math.PI/180)));if(dd<d){d=dd;b=x[0]}}if(d>35)b='';
- if(b!==city){const was=isHel;city=b;isHel=b==='Helsinki';$('#brand p').textContent=b||'Suomi';$('#cityS').value=b;$('#hk').style.display=isHel?'':'none';if(was!==isHel)setBm()}}
+ if(b!==city){const was=isHel;city=b;isHel=b==='Helsinki';$('#cityS').value=b;$('#hk').style.display=isHel?'':'none';if(was!==isHel)setBm()}}
 map.on('moveend',setCity);
 async function load(){
  const my=++seq,b=map.getBounds(),[a,z]=yr||[DEC[dec][0],DEC[dec][1]];status('Haetaan kuvia…');
