@@ -75,7 +75,7 @@ aside h2{font:600 15px Georgia,serif;color:var(--acc);margin:14px 0 6px}aside im
 .leaflet-tooltip.tt{background:#1d1915;color:#f1eadf;border:1px solid #3a332b;padding:6px;max-width:min(440px,46vw);white-space:normal;font-size:13px}.leaflet-tooltip.tt img{width:min(420px,44vw);min-height:120px;background:#2a241e;display:block;border-radius:3px;margin-bottom:3px}
 .leaflet-tooltip.tt:before{display:none}
 footer{font-size:11px;color:var(--mute);margin-top:16px}
-@media(max-width:800px){#wrap{flex-direction:column}aside{width:100%;height:46%;border-left:0;border-top:1px solid var(--line)}header{padding:6px}.q input{width:120px}}
+@media(max-width:800px){#wrap{flex-direction:column}aside{width:100%;height:40%;border-left:0;border-top:1px solid var(--line)}header{padding:6px;gap:5px 8px}header h1 small{display:none}header .btn,header .chip{padding:4px 8px;font-size:12px}#op,#mv,#cor{display:none}#hk{top:8px;font-size:11px;padding:3px 7px}#tog{font-size:12px;padding:4px 8px}#status{font-size:11px;left:6px;right:6px;bottom:34px;max-height:3.2em;overflow:hidden}.q input{width:100px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -186,10 +186,7 @@ async function refine(my){await seedReady;if(my!=seq)return;
  let instant=0;
  for(const r of recs){if(r._prec==='d'&&PHOTO_SEED[r.id]){const ps=PHOTO_SEED[r.id];r._c=[ps[0],ps[1]];r._prec=ps[2]||'a';instant++}}
  if(instant>0)draw();
- const todo=recs.filter(r=>r._prec==='d');let n=0;for(const r of todo){if(my!=seq)return;n++;status(`Tarkennetaan paikkoja ${n}/${todo.length}…`);
-  let soft=null;for(const [q,k] of cands(r)){const g=await geo(q);if(my!=seq)return;if(g&&dist(g,r._c)<1.5){if(g[2]){if(!soft)soft=g;continue}r._c=[g[0],g[1]];r._prec=k;if(r._m){r._m.setLatLng([g[0],g[1]]);r._m.setIcon(icon(r))}locLabel(r);if(n%8==0)draw();soft=null;break}}
-  if(soft){r._c=[soft[0],soft[1]];r._prec='p'}}
- if(my==seq){draw();const h=recs.filter(r=>r._prec==='d').length;status(`${recs.length-h} kuvaa tarkasti paikalla`+(h?` (${h} piilotettu: paikkaa ei saatu selville)`:'')+'. Oranssi = paikannimi, vihreä = osoite tai käsin korjattu')}}
+ if(my==seq){draw();const h=recs.filter(r=>r._prec==='d').length;status(`${recs.length-h} kuvaa paikalla`+(h?` (${h} piilossa: tarkkaa paikkaa ei vielä tiedossa)`:'')+'. Vihreä = osoite, oranssi = otsikon paikannimi, harmaa = kuvasta päätelty arvaus, punainen = arkiston koordinaatti')}}
 function draw(){cg.clearLayers();$('#gal').innerHTML='';
  const used={};
  recs.forEach((r,i)=>{
