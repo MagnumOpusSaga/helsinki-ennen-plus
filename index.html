@@ -56,7 +56,7 @@ aside h2{font:600 15px Georgia,serif;color:var(--acc);margin:14px 0 6px}aside im
 .leaflet-tooltip.tt{background:#1d1915;color:#f1eadf;border:1px solid #3a332b;padding:6px;max-width:min(440px,46vw);white-space:normal;font-size:13px}.leaflet-tooltip.tt img{width:min(420px,44vw);min-height:120px;background:#2a241e;display:block;border-radius:3px;margin-bottom:3px}
 .leaflet-tooltip.tt:before{display:none}
 footer{font-size:11px;color:var(--mute);margin-top:16px}
-@media(max-width:800px){#wrap{flex-direction:column}aside{width:100%;height:46%;border-left:0;border-top:1px solid var(--line)}header{padding:6px}.q input{width:120px}}
+@media(max-width:800px){#wrap{flex-direction:column}aside{width:100%;height:40%;border-left:0;border-top:1px solid var(--line)}header{padding:6px;gap:5px 8px}header h1 small{display:none}header .btn,header .chip{padding:4px 8px;font-size:12px}#op,#mv,#cor{display:none}#hk{top:8px;font-size:11px;padding:3px 7px}#tog{font-size:12px;padding:4px 8px}#status{font-size:11px;left:6px;right:6px;bottom:34px;max-height:3.2em;overflow:hidden}.q input{width:100px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -117,10 +117,10 @@ async function load(){
 
 function pick(r){map.setView(r._c,Math.max(map.getZoom(),18));status('Klikkaa kartalta kohta, josta kuva on otettu tai jota se esittää');map.getContainer().style.cursor='crosshair';
  map.once('click',e=>{map.getContainer().style.cursor='';r._c=[e.latlng.lat,e.latlng.lng];r._prec='k';COR[r.id]=[+e.latlng.lat.toFixed(6),+e.latlng.lng.toFixed(6)];saveCor();draw();locLabel(r);status('Paikka tallennettu selaimeen')})}
-const PL={d:'kaupunginosan keskipiste (Finna, epätarkka)',f:'Finnan koordinaatti',n:'paikannimen mukaan (OpenStreetMap)',a:'osoitteen mukaan (OpenStreetMap)',k:'käsin korjattu',p:'puiston/kaupunginosan nimen mukaan (likimääräinen)'};
+const PL={d:'kaupunginosan keskipiste (Finna, epätarkka)',f:'Finnan koordinaatti',n:'paikannimen mukaan (OpenStreetMap)',a:'osoitteen mukaan (OpenStreetMap)',k:'käsin korjattu',p:'puiston/kaupunginosan nimen mukaan (likimääräinen)',osoite:'osoitteen mukaan otsikosta (Helsingin osoiteluettelo)',otsikosta:'paikannimen mukaan otsikosta (likimääräinen)',arvaus_v5:'ARVAUS: kuvasta päätelty, voi olla väärin',verified:'otsikosta (likimääräinen)',visual_v5:'ARVAUS: kuvasta päätelty, voi olla väärin'};
 let dragOn=false,COR={};try{COR=JSON.parse(localStorage.getItem('hep_cor')||'{}')}catch(_){}
 function saveCor(){try{localStorage.setItem('hep_cor',JSON.stringify(COR))}catch(_){}$('#cor').textContent='Kopioi korjaukset ('+Object.keys(COR).length+')'}
-const PC={d:'#8f949a',f:'#d62d20',n:'#f39c12',a:'#27ae60',k:'#27ae60',p:'#e6c200'};
+const PC={d:'#8f949a',f:'#d62d20',n:'#f39c12',a:'#27ae60',k:'#27ae60',p:'#e6c200',osoite:'#27ae60',otsikosta:'#f39c12',arvaus_v5:'#8e9aaf',verified:'#f39c12',visual_v5:'#8e9aaf'};
 function icon(r){const c=PC[r._prec||'d'];return L.divIcon({className:'',iconSize:[30,40],iconAnchor:[15,40],tooltipAnchor:[14,-24],html:`<div class="pin" title=""><svg viewBox="0 0 30 40" width="30" height="40"><path d="M15 39C15 39 2 24 2 14.5C2 7 7.8 1.5 15 1.5S28 7 28 14.5C28 24 15 39 15 39Z" fill="${c}" stroke="#fff" stroke-width="1.6"${r._prec==='d'?' fill-opacity=".8"':''}/><rect x="8" y="10.5" width="14" height="9.5" rx="1.6" fill="#fff"/><rect x="11.5" y="8.8" width="5" height="2.6" rx=".8" fill="#fff"/><circle cx="15" cy="15.2" r="3.1" fill="${c}"/></svg></div>`})}
 function locLabel(r){const e=$('#ploc');if(e&&recs[cur]===r)e.textContent=PL[r._prec||'d']}
 function prepare(list){const k={};list.forEach(r=>{const g=r._c.join();k[g]=(k[g]||0)+1});list.forEach(r=>{if(COR[r.id]){r._c=COR[r.id];r._prec='k'}else r._prec=k[r._c.join()]>=3?'d':'f'})}
@@ -142,13 +142,8 @@ async function geo(q){if(q in GC)return GC[q];const w=lastNet+350-Date.now();if(
  let v=0;try{const j=await (await fetch('https://photon.komoot.io/api/?limit=1&bbox=24.80,60.10,25.25,60.30&q='+encodeURIComponent(q))).json();const f=j.features&&j.features[0];if(f){const pr=f.properties||{};v=[f.geometry.coordinates[1],f.geometry.coordinates[0],(pr.type==='district'||pr.type==='locality'||pr.type==='city'||pr.type==='state'||pr.type==='county')?1:0]}}catch(_){return null}
  GC[q]=v;try{localStorage.setItem('hep_geo3',JSON.stringify(GC))}catch(_){}return v}
 async function refine(my){await seedReady;if(my!=seq)return;
- let instant=0;
- for(const r of recs){if(r._prec==='d'&&PHOTO_SEED[r.id]){const ps=PHOTO_SEED[r.id];r._c=[ps[0],ps[1]];r._prec=ps[2]||'a';instant++}}
- if(instant>0)draw();
- const todo=recs.filter(r=>r._prec==='d');let n=0;for(const r of todo){if(my!=seq)return;n++;status(`Tarkennetaan paikkoja ${n}/${todo.length}…`);
-  let soft=null;for(const [q,k] of cands(r)){const g=await geo(q);if(my!=seq)return;if(g&&dist(g,r._c)<1.5){if(g[2]){if(!soft)soft=g;continue}r._c=[g[0],g[1]];r._prec=k;if(r._m){r._m.setLatLng([g[0],g[1]]);r._m.setIcon(icon(r))}locLabel(r);if(n%8==0)draw();soft=null;break}}
-  if(soft){r._c=[soft[0],soft[1]];r._prec='p'}}
- if(my==seq){draw();const h=recs.filter(r=>r._prec==='d').length;status(`${recs.length-h} kuvaa tarkasti paikalla`+(h?` (${h} piilotettu: paikkaa ei saatu selville)`:'')+'. Oranssi = paikannimi, vihreä = osoite tai käsin korjattu')}}
+ for(const r of recs){if(r._prec==='d'&&PHOTO_SEED[r.id]){const ps=PHOTO_SEED[r.id];r._c=[ps[0],ps[1]];r._prec=ps[2]||'otsikosta'}}
+ draw();const h=recs.filter(r=>r._prec==='d').length;status(`${recs.length-h} kuvaa paikalla`+(h?` (${h} piilossa: tarkkaa paikkaa ei vielä tiedossa)`:'')+'. Vihreä = osoite, oranssi = otsikon paikannimi, harmaa = kuvasta päätelty arvaus, punainen = arkiston koordinaatti')}
 function draw(){cg.clearLayers();$('#gal').innerHTML='';
  const used={};
  recs.forEach((r,i)=>{
