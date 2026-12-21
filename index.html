@@ -158,6 +158,7 @@ h2{text-transform:uppercase;letter-spacing:.04em}
 .abox .cta{display:inline-block;margin:8px 0 4px;padding:10px 16px;background:#d97706;color:#fff;text-decoration:none;font:700 14px var(--head);letter-spacing:.03em;border-radius:4px}
 .abox .cta:hover{background:#b45309}
 .abox .links{display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:6px;font-size:13px}
+#tools .tb.play{background:#d97706;color:#fff;border-color:#d97706}#tools .tb.play:hover{background:#b45309}
 </style>
 </head>
 <body class="vb">
@@ -165,7 +166,7 @@ h2{text-transform:uppercase;letter-spacing:.04em}
 <header id="top">
 <div id="brand"><h1>Suomi ennen</h1></div>
 <nav id="decades" aria-label="Vuosikymmen"><div class="chips" id="chips"></div></nav>
-<div id="tools"><button class="tb" id="tog" type="button">Kuvat</button><button class="tb" id="lehtiBtn" type="button">Lehdet</button><button class="tb" id="aboutBtn" type="button">Tietoa</button><button class="tb" id="menuBtn" type="button">Valikko</button></div>
+<div id="tools"><button class="tb" id="tog" type="button">Kuvat</button><button class="tb" id="lehtiBtn" type="button">Lehdet</button><button class="tb play" id="quizBtn" type="button">Arvaa vuosi</button><button class="tb" id="aboutBtn" type="button">Tietoa</button><button class="tb" id="menuBtn" type="button">Valikko</button></div>
 </header>
 <div id="mapbox"><div id="map"></div><div id="status">Ladataan…</div><div id="gal"></div></div>
 </div>
@@ -189,12 +190,12 @@ h2{text-transform:uppercase;letter-spacing:.04em}
 <form class="q" id="fy"><label for="y1">Vuodet</label><input id="y1" type="number" min="1850" max="1979" placeholder="alkaen"><input id="y2" type="number" min="1850" max="1979" placeholder="asti"><button>Näytä</button></form>
 <div class="q"><label for="bm">Vanha kartta</label><select id="bm"></select></div>
 <div class="q"><label for="op">Peittävyys</label><input id="op" type="range" min="0" max="1" step="0.05" value="0.8"></div>
-<div class="row"><button class="btn" id="play" type="button">Aikakone</button><button class="btn" id="quizBtn" type="button">Arvaa vuosi</button><button class="btn" id="rnd" type="button">Yllätä minut</button><button class="btn" id="gps" type="button">Lähelläni</button></div>
+<div class="row"><button class="btn" id="play" type="button">Aikakone</button><button class="btn" id="rnd" type="button">Yllätä minut</button><button class="btn" id="gps" type="button">Lähelläni</button></div>
 <label class="chk" id="hk"><input type="checkbox" id="onlyhkm" checked> Vain Helsingin kaupunginmuseo</label>
 <details><summary>Korjaustyökalut</summary><div class="row"><button class="btn" id="mv" type="button">Siirtotila: pois</button><button class="btn" id="cor" type="button">Kopioi korjaukset (0)</button></div></details>
 </div>
 <div id="lb"><div class="bar"><span id="lbt"></span> · <a id="lbl" href="#" >Avaa Digissä</a> · <button class="btn" id="lbInfo">Tiedot</button> · <button class="btn" id="lbx">Sulje</button></div><div class="sc"><img id="lbi" alt=""></div></div>
-<div id="quiz"><div class="qbox"><div class="qhead"><h2 >Arvaa vuosikymmen</h2><span class="qstreak" id="qstreak">Putki: 0</span><button class="btn" id="qx">Sulje</button></div><img id="qimg" alt="Arvaa vuosi"><div id="qres" class="meta" style="min-height:22px;text-align:center">Miltä vuosikymmeneltä tämä Helsingin kuva on?</div><div class="qopts" id="qopts"></div><div class="nav" style="justify-content:space-between"><button class="btn" id="qmap" style="display:none">Näytä kartalla</button><button class="btn pri" id="qnext">Seuraava kuva</button></div></div></div>
+<div id="quiz"><div class="qbox"><div class="qhead"><h2 >Arvaa vuosikymmen</h2><span class="qstreak" id="qstreak">Putki: 0</span><button class="btn" id="qx">Sulje</button></div><img id="qimg" alt="Arvaa vuosi"><div id="qres" class="meta" style="min-height:22px;text-align:center">Miltä vuosikymmeneltä tämä kuva on?</div><div class="qopts" id="qopts"></div><div class="nav" style="justify-content:space-between"><button class="btn" id="qmap" style="display:none">Näytä kartalla</button><button class="btn pri" id="qnext">Seuraava kuva</button></div></div></div>
 <div id="about" role="dialog" aria-modal="true" aria-label="Tietoa palvelusta"><div class="abox">
 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h2>Tietoa: Suomi ennen</h2><button class="btn" id="aboutX" type="button">Sulje</button></div>
 <p><strong>Suomi ennen</strong> on historiallinen kuvakartta ja sanomalehtiarkisto, jolla voit tutkia vanhoja suomalaisia valokuvia niiden oikeilla paikoilla. Palvelua kehittää ja ylläpitää <a href="https://branthinlabs.com" target="_blank" rel="noopener"><strong>Branthin Labs</strong></a>.</p>
