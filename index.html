@@ -254,7 +254,7 @@ function pt(r){for(const g of r.geoLocations||[]){const m=/^POINT\s*\(\s*([\d.\-
 const img=(r,s)=>r.images&&r.images[0]?FB+r.images[0].replace('size=large','size='+s):'';
 const BADT=/piirros|piirust|maalaus|akvarell|öljyvär|litografi|kaiverrus|etsaus|grafiik|puupiir|kuparipiir|kuvitus|luonnos|pohjapiir|asemapiir|julkisivupiir|ritning|teckning|målning|gravyr|kirje|käsikirjoitu|todistus|pöytäkirj|sopimus|lasku|kuitti|luettelo|passi|päiväkirj|veistos|puuveistos|kiviveistos|reliefi|alttaritaul|krusifiks|ikoni|tekstiil|huonekal|astia|koru|mitali|kolikko|postimerkki|sinetti|vaakuna|leike|ilmoitus|kansilehti|nimilehti|brev|handling|skulptur|träskulptur|föremål|potretti|valokuvaamo|studio|suku|sisarus|veljeks|aviopari|kihlapari|morsian|sulhanen|rippikuva|koulukuva|luokkakuva|sairaanhoitaja|lääkäri|\bpoika\b|\btyttö\b|\bisä\b|\bäiti\b|mummo|vaari|isoisä|isoäiti|tytär|abiturientti|ylioppilas|rintakuva|siskon|muotokuva|ateljee|henkilökuva|porträtt|ryhmäkuva|ryhmä|joukko|perhe|perheen|henkilö|portr|sisätila|sisäkuva|sisustus|sisältä|interiör|kokous|juhla|häät|hautajai|esine|esineet|näyttely|vauva|lapsi|lapset|pariskunta|rouva|herra|varatuomari|tohtori|professori|neiti|koira|hevonen|asetelma|kartta|mainos|kortti|asiakirja|julistus|\bkuva\b$/i;
 let showD=false,lastQk='';
-const CITIES=[['Helsinki',60.1699,24.9384],['Espoo',60.2055,24.6559],['Vantaa',60.2934,25.0378],['Tampere',61.4978,23.7610],['Turku',60.4518,22.2666],['Oulu',65.0121,25.4651],['Jyväskylä',62.2426,25.7473],['Lahti',60.9827,25.6612],['Kuopio',62.8924,27.6770],['Pori',61.4851,21.7974],['Vaasa',63.0951,21.6165],['Joensuu',62.6010,29.7636],['Lappeenranta',61.0587,28.1887],['Hämeenlinna',60.9959,24.4643],['Viipuri',60.7094,28.7519]];
+const CITIES=[['Helsinki',60.1699,24.9384],['Espoo',60.2055,24.6559],['Vantaa',60.2934,25.0378],['Tampere',61.4978,23.7610],['Turku',60.4518,22.2666],['Oulu',65.0121,25.4651],['Jyväskylä',62.2426,25.7473],['Lahti',60.9827,25.6612],['Kuopio',62.8924,27.6770],['Pori',61.4851,21.7974],['Vaasa',63.0951,21.6165],['Joensuu',62.6010,29.7636],['Lappeenranta',61.0587,28.1887],['Hämeenlinna',60.9959,24.4643],['Savonlinna',61.8688,28.8785],['Mikkeli',61.6886,27.2723],['Porvoo',60.3932,25.6651],['Rauma',61.1272,21.5113],['Kotka',60.4664,26.9458],['Rovaniemi',66.5039,25.7294],['Kajaani',64.2222,27.7278],['Kokkola',63.8385,23.1307],['Seinäjoki',62.7903,22.8403],['Maarianhamina',60.0973,19.9348],['Viipuri',60.7094,28.7519]];
 let city='Helsinki',isHel=true;
 const GOODS=/rakennu|katu|kadut|\btie\b|esplanadi|bulevardi|kuja|polku|väylä|penger|tori|aukio|silta|sillat|kirkko|kirkot|talo|talot|asema|satama|puisto|kaupunkikuva|kaupunkinäkym|maisema|panoraama|joki|koski|järvi|ranta|tehdas|linna|koulu|sairaala|hotelli|teatteri|raatihuone|torni|näkymä|ilmakuva|saari|lahti|niemi|kallio|byggnad|gator|stadsmilj|parker|broar|hamn|kyrka|kyrkor|landskap|\bvy\b|torg|\bbro\b|fabrik|station|ravintola|kauppa|rautatie|laituri|piha|kortteli|kaupunginosa/i;
 const BADS=/piirros|piirust|maalaus|akvarell|öljyvär|litografi|kaiverrus|etsaus|grafiik|puupiir|kuparipiir|kuvitus|luonnos|pohjapiir|asemapiir|julkisivupiir|ritning|teckning|målning|gravyr|kirje|asiakirj|käsikirjoitu|todistus|pöytäkirj|sopimus|veistos|puuveistos|kiviveistos|reliefi|alttaritaul|krusifiks|ikoni|esine|esineet|tekstiil|huonekal|astia|koru|mitali|kolikko|postimerkki|sinetti|vaakuna|brev|handling|skulptur|träskulptur|föremål|potretti|valokuvaamo|ateljee|studio|suku|sisarus|veljeks|aviopari|kihlapari|morsian|sulhanen|rippikuva|koulukuva|luokkakuva|muotokuv|ryhmäkuv|henkilökuv|perhe|henkilö|ihmiset|ihmisiä|lapset|naiset|naisia|miehet|miehiä|nuoret|nuoria|vauva|häät|hautajai|juhlat|porträtt|grupp|familj|personer|barn|kvinnor|bröllop|sotilaat|sotilas|lotta|upseeri|urheilij|opiskelij|oppilaat|koululais|pojat|tytöt|työntekijät|työmiehet|ammatit|vierailu/i;
@@ -305,17 +305,23 @@ const NORM=x=>x.replace(/puiston|puistossa|puistoa|puistosta/gi,'puisto').replac
 function cands(r){const t=NORM(r.title||'').replace(/\([^)]*\)/g,' '),o=[];const a=/([A-ZÅÄÖ][\wåäöÅÄÖ-]*(?:katu|tie|kuja|tori|puisto|aukio|ranta|väylä|polku|silta|bulevardi|esplanadi|gatan|vägen)\w*)\s+(\d+\w?)/i.exec(t);if(a)o.push([a[1]+' '+a[2]+', Helsinki','a']);
  t.split(/[,;]| ja | nähtynä | taustalla | kohti | edessä | takana /i).map(x=>x.trim()).filter(x=>/[A-ZÅÄÖ][a-zåäö]{3,}/.test(x)).slice(0,3).forEach(x=>o.push([x.split(/\s+/).slice(0,5).join(' ')+', Helsinki','n']));return o.slice(0,3)}
 const GC=(()=>{try{return JSON.parse(localStorage.getItem('hep_geo3')||'{}')}catch(_){return{}}})();
-const PHOTO_SEED={};
+const PHOTO_SEED={},LOADED_SEEDS=new Set();
+const citySlug=c=>(c||'helsinki').toLowerCase().replace(/ä/g,'a').replace(/ö/g,'o').replace(/å/g,'a')||'muu';
+async function loadCitySeed(c){
+ const sl=citySlug(c||'helsinki');if(LOADED_SEEDS.has(sl))return;LOADED_SEEDS.add(sl);
+ try{const r=await fetch('seeds/'+sl+'.json');if(r.ok){Object.assign(PHOTO_SEED,await r.json());return}}catch(_){}
+ if(!LOADED_SEEDS.has('_full')){LOADED_SEEDS.add('_full');try{const r2=await fetch('photo_seed.json');if(r2.ok)Object.assign(PHOTO_SEED,await r2.json())}catch(_){}}
+}
 const seedReady=Promise.all([
  fetch('geo_seed.json').then(r=>r.ok?r.json():{}).then(j=>{for(const k in j)if(!(k in GC))GC[k]=j[k]}).catch(()=>{}),
- fetch('photo_seed.json').then(r=>r.ok?r.json():{}).then(j=>{Object.assign(PHOTO_SEED,j)}).catch(()=>{})
+ loadCitySeed('Helsinki')
 ]);let lastNet=0;
 const BAD=new Set(['city','suburb','quarter','neighbourhood','city_district','municipality','state','county','country','postcode','district','borough','region']);
 const dist=(a,b)=>Math.hypot((a[0]-b[0])*111,(a[1]-b[1])*55);
 async function geo(q){if(q in GC)return GC[q];const w=lastNet+350-Date.now();if(w>0)await new Promise(r=>setTimeout(r,w));lastNet=Date.now();
  let v=0;try{const j=await (await fetch('https://photon.komoot.io/api/?limit=1&bbox=24.80,60.10,25.25,60.30&q='+encodeURIComponent(q))).json();const f=j.features&&j.features[0];if(f){const pr=f.properties||{};v=[f.geometry.coordinates[1],f.geometry.coordinates[0],(pr.type==='district'||pr.type==='locality'||pr.type==='city'||pr.type==='state'||pr.type==='county')?1:0]}}catch(_){return null}
  GC[q]=v;try{localStorage.setItem('hep_geo3',JSON.stringify(GC))}catch(_){}return v}
-async function refine(my){await seedReady;if(my!=seq)return;
+async function refine(my){await seedReady;await loadCitySeed(city||'muu');if(my!=seq)return;
  let instant=0;
  for(const r of recs){if(r._prec==='d'&&PHOTO_SEED[r.id]){const ps=PHOTO_SEED[r.id];r._c=[ps[0],ps[1]];r._prec=ps[2]||'a';r._seeded=1;instant++}}
  if(instant>0)draw();
