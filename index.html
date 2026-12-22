@@ -295,7 +295,7 @@ function icon(r){const pr=r._prec||'d',c=PC[pr]||'#94a3b8',g=(pr==='arvaus_v5'||
 const BEARING_MAP=[[/(pohjoiseen|norr)/i,0,'pohjoiseen'],[/(koilliseen|nordost)/i,45,'koilliseen'],[/(itään|öster)/i,90,'itään'],[/(kaakkoon|sydost)/i,135,'kaakkoon'],[/(etelään|söder)/i,180,'etelään'],[/(lounaaseen|sydväst)/i,225,'lounaaseen'],[/(länteen|väster)/i,270,'länteen'],[/(luoteeseen|nordväst)/i,315,'luoteeseen']];
 function parseBearing(t){const s=t||'';for(const [re,deg,lbl] of BEARING_MAP)if(re.test(s))return{deg,lbl};return null}
 let coneLayer=null;
-function drawCone(r){if(coneLayer){map.removeLayer(coneLayer);coneLayer=null}const b=parseBearing(r.title);if(!b)return;const [la,ln]=r._c,R=0.0022,pts=[[la,ln]];for(let a=b.deg-28;a<=b.deg+28;a+=7){const rad=a*Math.PI/180;pts.push([la+R*Math.cos(rad),ln+(R*2.0)*Math.sin(rad)])}coneLayer=L.polygon(pts,{color:'#e0a24a',weight:1.5,fillColor:'#e0a24a',fillOpacity:.26,interactive:false}).addTo(map)}
+function drawCone(r){if(coneLayer){map.removeLayer(coneLayer);coneLayer=null}const b=(r._deg!=null)?{deg:r._deg,lbl:r._deg+'°'}:parseBearing(r.title);if(!b)return;const [la,ln]=r._c,R=0.0022,pts=[[la,ln]];for(let a=b.deg-28;a<=b.deg+28;a+=7){const rad=a*Math.PI/180;pts.push([la+R*Math.cos(rad),ln+(R*2.0)*Math.sin(rad)])}coneLayer=L.polygon(pts,{color:'#e0a24a',weight:1.5,fillColor:'#e0a24a',fillOpacity:.26,interactive:false}).addTo(map)}
 function locLabel(r){const e=$('#ploc');if(e&&recs[cur]===r)e.textContent=PL[r._prec||'d']}
 function prepare(list){const k={};list.forEach(r=>{const g=r._c.join();k[g]=(k[g]||0)+1});list.forEach(r=>{if(r._seeded&&!COR[r.id])return;if(COR[r.id]){r._c=COR[r.id];r._prec='k'}else r._prec=k[r._c.join()]>=3?'d':'f'})}
 $('#mv').onclick=()=>{dragOn=!dragOn;$('#mv').textContent='Siirtotila: '+(dragOn?'päällä':'pois');status(dragOn?'Vedä kuva oikeaan paikkaan, tallentuu selaimeen':'');draw()};
@@ -323,7 +323,7 @@ async function geo(q){if(q in GC)return GC[q];const w=lastNet+350-Date.now();if(
  GC[q]=v;try{localStorage.setItem('hep_geo3',JSON.stringify(GC))}catch(_){}return v}
 async function refine(my){await seedReady;await loadCitySeed(city||'muu');if(my!=seq)return;
  let instant=0;
- for(const r of recs){if(r._prec!=='k'&&PHOTO_SEED[r.id]&&(r._prec==='d'||PHOTO_SEED[r.id][2]==='osoite')){const ps=PHOTO_SEED[r.id];r._c=[ps[0],ps[1]];r._prec=ps[2]||'a';r._seeded=1;instant++}}
+ for(const r of recs){if(r._prec!=='k'&&PHOTO_SEED[r.id]&&(r._prec==='d'||PHOTO_SEED[r.id][2]==='osoite')){const ps=PHOTO_SEED[r.id];r._c=[ps[0],ps[1]];r._prec=ps[2]||'a';if(ps.length>=4)r._deg=ps[3];r._seeded=1;instant++}}
  if(instant>0)draw();
  if(my==seq){const h=recs.filter(r=>r._prec==='d').length;status(`${recs.length-h} kuvaa paikalla`+(h?` (${h} piilossa: tarkkaa paikkaa ei vielä tiedossa)`:'')+'. Vihreä = osoite, oranssi = otsikon paikannimi, harmaa = kuvasta päätelty arvaus, punainen = arkiston koordinaatti')}}
 const M_MAP=new Map();
