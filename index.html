@@ -138,6 +138,14 @@ footer{font-size:11px;color:var(--mute);margin-top:18px}
 #brand{position:absolute;top:0;left:0;z-index:1100;background:var(--bg);padding:12px 18px 12px 14px;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
 #brand h1{font-size:30px;line-height:1;text-transform:uppercase;letter-spacing:.02em}
 #brand p{margin:3px 0 0;font:500 12px var(--head);letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+#srch{position:absolute;top:49px;right:0;z-index:1150;background:var(--bg);padding:8px 10px;border-left:1px solid var(--line);border-bottom:1px solid var(--line)}
+#q{width:210px;box-sizing:border-box;padding:7px 10px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:0;font:400 16px var(--body);outline:0;-webkit-appearance:none;appearance:none}
+#q::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none;height:14px;width:14px;background:linear-gradient(45deg,transparent 45%,#9b9b9b 45%,#9b9b9b 55%,transparent 55%),linear-gradient(-45deg,transparent 45%,#9b9b9b 45%,#9b9b9b 55%,transparent 55%);cursor:pointer}#q:focus{border-color:#777}#q::placeholder{color:var(--mute)}
+#sug{position:absolute;right:0;top:100%;margin:0;padding:0;list-style:none;min-width:100%;width:max-content;max-width:320px;background:var(--bg);border:1px solid var(--line);z-index:1300;max-height:260px;overflow:auto}
+#sug li{padding:9px 12px;cursor:pointer;font:400 16px var(--body);color:var(--ink);white-space:nowrap}
+#sug li small{margin-left:10px;color:var(--mute);font-size:13px}
+#sug li.on,#sug li:hover{background:var(--hover)}
+
 #tools{position:absolute;top:0;right:0;z-index:1100;display:flex;background:var(--bg);border-left:1px solid var(--line);border-bottom:1px solid var(--line)}
 #tools .tb{padding:14px 16px;font:500 16px var(--head);text-transform:uppercase;letter-spacing:.08em}
 #decades{position:absolute;left:0;top:50%;transform:translateY(-35%);z-index:1100;background:var(--bg);border:1px solid var(--line);border-left:0}
@@ -150,7 +158,7 @@ h2{text-transform:uppercase;letter-spacing:.04em}
 .ba .ba-lbl{font-family:var(--body)}
 @media(max-width:700px){
  #tools{left:0;border-left:0}#tools .tb{flex:1;padding:12px 4px;font-size:13px;letter-spacing:.04em;white-space:nowrap}
- #brand{top:45px;padding:6px 10px;border-top:1px solid var(--line)}#brand h1{font-size:18px}#brand p{display:none}
+ #brand{top:45px;padding:6px 10px;border-top:1px solid var(--line)}#brand h1{font-size:18px}#srch{top:45px;left:128px;right:0;padding:4px 8px;border-left:0;border-top:1px solid var(--line)}#q{width:100%;padding:6px 9px}#sug{left:0;right:0;max-width:none;width:auto}#brand p{display:none}
  #decades{top:auto;bottom:0;left:0;right:0;transform:none;border:0;border-top:1px solid var(--line);overflow-x:auto}
  .chips{flex-direction:row}.chip{padding:11px 12px}
  .leaflet-bottom{bottom:42px}#status{bottom:50px}
@@ -176,7 +184,7 @@ h2{text-transform:uppercase;letter-spacing:.04em}
 <body class="vb">
 <div id="app">
 <header id="top">
-<div id="brand"><h1>Suomi ennen</h1></div>
+<div id="brand"><h1>Suomi ennen</h1></div><div id="srch"><input id="q" type="search" placeholder="Hae kaupunkia" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Hae kaupunkia"><ul id="sug" role="listbox" hidden></ul></div>
 <nav id="decades" aria-label="Vuosikymmen"><div class="chips" id="chips"></div></nav>
 <div id="tools"><button class="tb" id="tog" type="button">Kuvat</button><button class="tb" id="lehtiBtn" type="button">Lehdet</button><button class="tb play" id="quizBtn" type="button">Arvaa vuosi</button><button class="tb" id="aboutBtn" type="button">Tietoa</button><button class="tb" id="menuBtn" type="button">Valikko</button></div>
 </header>
@@ -263,6 +271,18 @@ function okRec(r){const sub=(r.subjects||[]).map(x=>[].concat(x).join(' ')).join
 function setCity(){const c=map.getCenter();let b='',d=1e9;for(const x of CITIES){const dd=Math.hypot((x[1]-c.lat)*111,(x[2]-c.lng)*(111*Math.cos(x[1]*Math.PI/180)));if(dd<d){d=dd;b=x[0]}}if(d>35)b='';
  if(b!==city){const was=isHel;city=b;isHel=b==='Helsinki';$('#cityS').value=b;$('#hk').style.display=isHel?'':'none';if(was!==isHel){try{setBm()}catch(_){}}}}
 map.on('moveend',setCity);
+(function(){const inp=$('#q'),ul=$('#sug');let items=[],sel=-1,tm=0,tok=0;
+ const nz=t=>String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+ function draw2(){ul.textContent='';items.forEach((x,i)=>{const li=document.createElement('li');li.setAttribute('role','option');li.textContent=x.n;if(x.s){const sm=document.createElement('small');sm.textContent=x.s;li.appendChild(sm)}if(i===sel)li.className='on';li.onmousedown=e=>{e.preventDefault();go(x)};ul.appendChild(li)});ul.hidden=!items.length}
+ function go(x){ul.hidden=true;items=[];sel=-1;inp.value=x.n;inp.blur();map.flyTo([x.lat,x.lng],x.z||13,{duration:1.8,easeLinearity:.25})}
+ function local(v){const n=nz(v);const a=CITIES.filter(c=>nz(c[0]).startsWith(n)),b=CITIES.filter(c=>!nz(c[0]).startsWith(n)&&nz(c[0]).includes(n));return a.concat(b).slice(0,6).map(c=>({n:c[0],lat:c[1],lng:c[2],z:13,s:'kaupunki'}))}
+ const OKT=new Set(['city','town','village','suburb','hamlet','municipality','neighbourhood','quarter','island','locality','borough','city_district','administrative']);
+ async function remote(v,my){try{const j=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=8&countrycodes=fi&accept-language=fi&addressdetails=1&q='+encodeURIComponent(v)).then(r=>r.json());if(my!==tok)return;const have=new Set(items.map(x=>nz(x.n)));const add=[];for(const f of j){if(!OKT.has(f.type)&&f.category!=='place')continue;const n=(f.name||f.display_name.split(',')[0]);const k=nz(n);if(have.has(k))continue;have.add(k);const ad=f.addressdetails||{},z=/city/.test(f.type)?13:/town|municipality/.test(f.type)?14:/island/.test(f.type)?13:15;add.push({n,lat:+f.lat,lng:+f.lon,z,s:ad.city||ad.town||ad.municipality||ad.county||''})}items=items.concat(add).slice(0,7);if(sel>=items.length)sel=-1;draw2()}catch(_){}}
+ function upd(){const v=inp.value.trim();clearTimeout(tm);const my=++tok;if(!v){items=[];sel=-1;ul.hidden=true;return}items=local(v);sel=-1;draw2();if(v.length>=3)tm=setTimeout(()=>remote(v,my),380)}
+ inp.addEventListener('input',upd);inp.addEventListener('focus',()=>{if(inp.value.trim())upd()});
+ inp.addEventListener('keydown',e=>{if(e.key==='ArrowDown'){e.preventDefault();if(items.length){sel=(sel+1)%items.length;draw2()}}else if(e.key==='ArrowUp'){e.preventDefault();if(items.length){sel=(sel-1+items.length)%items.length;draw2()}}else if(e.key==='Enter'){e.preventDefault();const x=items[sel>=0?sel:0];if(x)go(x)}else if(e.key==='Escape'){ul.hidden=true;inp.blur()}});
+ inp.addEventListener('blur',()=>setTimeout(()=>{ul.hidden=true},120));
+})();
 async function load(){
  const my=++seq,b=map.getBounds().pad(0.6),[a,z]=yr||[DEC[dec][0],DEC[dec][1]];status('Haetaan kuvia…');
  const base=F+'?type=AllFields&lookfor='+encodeURIComponent(kw)+'&filter[]=online_boolean:1&filter[]=format:"0/Image/"'+(isHel&&$('#onlyhkm').checked?'&filter[]=building:"0/HKM/"':'')+
