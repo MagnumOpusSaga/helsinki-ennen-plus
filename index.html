@@ -286,10 +286,10 @@ map.on('moveend',setCity);
 async function load(){
  const my=++seq,b=map.getBounds().pad(0.6),[a,z]=yr||[DEC[dec][0],DEC[dec][1]];status('Haetaan kuvia…');
  const base=F+'?type=AllFields&lookfor='+encodeURIComponent(kw)+'&filter[]=online_boolean:1&filter[]=format:"0/Image/"'+(isHel&&$('#onlyhkm').checked?'&filter[]=building:"0/HKM/"':'')+
- '&filter[]='+encodeURIComponent(`search_daterange_mv:"[${a} TO ${z}]"`)+'&filter[]='+encodeURIComponent(`location_geo:"intersects(ENVELOPE(${b.getWest()},${b.getEast()},${b.getNorth()},${b.getSouth()}))"`)+
+ '&filter[]='+encodeURIComponent(`search_daterange_mv:"[${a} TO ${z}]"`)+'&filter[]='+encodeURIComponent(`location_geo:"Within(ENVELOPE(${b.getWest()},${b.getEast()},${b.getNorth()},${b.getSouth()}))"`)+
  '&limit=100&sort=relevance&'+['title','id','year','geoLocations','images','imageRights','nonPresenterAuthors','buildings','subjects'].map(f=>'field[]='+f).join('&');
  const out=[];let total=0;
- try{const js=await Promise.all([1,2,3,4].map(p=>fetch(base+'&page='+p).then(r=>r.json()).catch(()=>({records:[]}))));if(my!=seq)return;total=(js[0]&&js[0].resultCount)||0;
+ try{const js=await Promise.all([1,2,3,4,5,6].map(p=>fetch(base+'&page='+p).then(r=>r.json()).catch(()=>({records:[]}))));if(my!=seq)return;total=(js[0]&&js[0].resultCount)||0;
   for(const j of js)for(const r of j.records||[]){const c=pt(r);if(c&&r.images&&r.images.length&&!BADT.test(r.title||'')&&okRec(r)){r._c=c;out.push(r)}}
   if(!out.length&&!js.some(j=>j.records&&j.records.length))throw new Error('ei vastausta')}catch(e){status('Finna ei vastannut ('+(e&&e.message||e)+'). Avaa tiedosto oikeassa selaimessa (Chrome, Safari, Firefox), ei Clauden esikatselussa.');return}
  {const qk=[dec,yr,kw,$('#onlyhkm').checked].join('|'),curId=recs[cur]&&recs[cur].id;if(qk!==lastQk){recs=[];lastQk=qk}const have=new Set(recs.map(r=>r.id));for(const r of out)if(!have.has(r.id))recs.push(r);recs.sort((x,y)=>(+x.year||0)-(+y.year||0));cur=curId?recs.findIndex(r=>r.id===curId):-1}prepare(recs);draw();status(`${recs.length} kuvaa kartalla (${total} osumaa alueella)`);refine(my)}
@@ -342,13 +342,15 @@ const dist=(a,b)=>Math.hypot((a[0]-b[0])*111,(a[1]-b[1])*55);
 async function geo(q){if(q in GC)return GC[q];const w=lastNet+350-Date.now();if(w>0)await new Promise(r=>setTimeout(r,w));lastNet=Date.now();
  let v=0;try{const j=await (await fetch('https://photon.komoot.io/api/?limit=1&bbox=24.80,60.10,25.25,60.30&q='+encodeURIComponent(q))).json();const f=j.features&&j.features[0];if(f){const pr=f.properties||{};v=[f.geometry.coordinates[1],f.geometry.coordinates[0],(pr.type==='district'||pr.type==='locality'||pr.type==='city'||pr.type==='state'||pr.type==='county')?1:0]}}catch(_){return null}
  GC[q]=v;try{localStorage.setItem('hep_geo3',JSON.stringify(GC))}catch(_){}return v}
-const EXTRA={},EX_LOADED=new Set(),EX_REC={};const EX_CITIES=new Set(['kangasala','ylojarvi']);
+const EXTRA={},EX_LOADED=new Set(),EX_REC={};const EX_CITIES=new Set(['kangasala','ylojarvi','tampere']);
 async function addExtra(my){const sl=citySlug(city||'');if(!city||!EX_CITIES.has(sl))return;
  if(!EX_LOADED.has(sl)){EX_LOADED.add(sl);try{const r=await fetch('extra/'+sl+'.json');if(r.ok)Object.assign(EXTRA,await r.json())}catch(_){}}
  const bb=map.getBounds().pad(0.2),[a,z]=yr||[DEC[dec][0],DEC[dec][1]],have=new Set(recs.map(r=>r.id));
- const need=Object.keys(EXTRA).filter(id=>!have.has(id)&&!(id in EX_REC)&&bb.contains([EXTRA[id][0],EXTRA[id][1]]));
+ const need=Object.keys(EXTRA).filter(id=>!have.has(id)&&!(id in EX_REC)&&bb.contains([EXTRA[id][0],EXTRA[id][1]])&&!(EXTRA[id][3]&&(EXTRA[id][3]<a||EXTRA[id][3]>z)));
  const fl=['title','id','year','geoLocations','images','imageRights','nonPresenterAuthors','buildings','subjects'].map(f=>'field[]='+f).join('&');
- for(let i=0;i<need.length;i+=40){const ch=need.slice(i,i+40);try{const j=await fetch(F.replace('/search','/record')+'?'+ch.map(x=>'id[]='+encodeURIComponent(x)).join('&')+'&'+fl).then(r=>r.json());for(const r of j.records||[])EX_REC[r.id]=r;for(const x of ch)if(!(x in EX_REC))EX_REC[x]=0}catch(_){}}
+ const ct=map.getCenter();need.sort((p,q)=>Math.hypot(EXTRA[p][0]-ct.lat,EXTRA[p][1]-ct.lng)-Math.hypot(EXTRA[q][0]-ct.lat,EXTRA[q][1]-ct.lng));const NC=need.slice(0,320),jobs=[];
+ for(let i=0;i<NC.length;i+=40)jobs.push(NC.slice(i,i+40));
+ await Promise.all(jobs.map(async ch=>{try{const j=await fetch(F.replace('/search','/record')+'?'+ch.map(x=>'id[]='+encodeURIComponent(x)).join('&')+'&'+fl).then(r=>r.json());for(const r of j.records||[])EX_REC[r.id]=r;for(const x of ch)if(!(x in EX_REC))EX_REC[x]=0}catch(_){}}));
  if(my!=seq)return;let n=0;
  for(const id in EXTRA){const r=EX_REC[id];if(!r||have.has(id))continue;const y=+r.year||0;if(y&&(y<a||y>z))continue;if(!bb.contains([EXTRA[id][0],EXTRA[id][1]]))continue;if(!(r.images&&r.images.length)||BADT.test(r.title||'')||!okRec(r))continue;r._c=[EXTRA[id][0],EXTRA[id][1]];r._prec=EXTRA[id][2]||'otsikosta';r._seeded=1;recs.push(r);n++}
  if(n){const cid=recs[cur]&&recs[cur].id;recs.sort((x,y)=>(+x.year||0)-(+y.year||0));if(cid)cur=recs.findIndex(r=>r.id===cid);draw()}}
