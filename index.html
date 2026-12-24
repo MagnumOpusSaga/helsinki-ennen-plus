@@ -392,8 +392,7 @@ async function addPlaces(my,sl,bb,a,z,have,fl){let n=0;
    else if(c0&&!isGen(c0))continue;
    else{let m=null;for(const ru of (p.rules||[]))if(ru[0].test(r.title||'')){m=ru;break}
     if(m){c=[m[1]+jt(4),m[2]+jt(12)];tag='otsikosta'}
-    else if(!p.path){c=[p.lat+(u-.5)*2*p.dy,p.lon+v*2*p.dx];tag='arvaus_v5'}
-    else{const L1=p.path.length-1,x=u*L1,i=Math.min(L1-1,Math.floor(x)),f=x-i,A=p.path[i],B=p.path[i+1];c=[A[0]+(B[0]-A[0])*f+v*2*p.dy,A[1]+(B[1]-A[1])*f];tag='arvaus_v5'}}
+    else continue}
    if(ex){ex._c=c;ex._prec=tag;ex._seeded=1;n++}else{const rr=Object.assign({},r);rr._c=c;rr._prec=tag;rr._seeded=1;recs.push(rr);n++}}}
  return n}
 async function refine(my){await seedReady;await loadCitySeed(city||'muu');if(my!=seq)return;addExtra(my);
