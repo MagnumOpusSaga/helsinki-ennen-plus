@@ -358,18 +358,43 @@ async function addExtra(my){const sl=citySlug(city||'');if(!city||!EX_CITIES.has
  for(const id in EXTRA){const r=EX_REC[id];if(!r||have.has(id))continue;const y=+r.year||0;if(y&&(y<a||y>z))continue;if(!bb.contains([EXTRA[id][0],EXTRA[id][1]]))continue;if(!(r.images&&r.images.length)||BADT.test(r.title||'')||!okRec(r))continue;r._c=[EXTRA[id][0],EXTRA[id][1]];r._prec=EXTRA[id][2]||'otsikosta';r._seeded=1;recs.push(r);n++}
  n+=await addPlaces(my,sl,bb,a,z,have,fl);
  if(n){const cid=recs[cur]&&recs[cur].id;recs.sort((x,y)=>(+x.year||0)-(+y.year||0));if(cid)cur=recs.findIndex(r=>r.id===cid);draw()}}
-const PLACEQ={tampere:[{q:'Pispala',lat:61.5045,lon:23.7000,dy:0.0006,dx:0.0005,path:[[61.5013,23.7226],[61.5064,23.6981],[61.5084,23.6872],[61.5085,23.6739]],rad:0.03},{q:'Lielahti',lat:61.5125,lon:23.6780,dy:0.004,dx:0.008},{q:'Tampereen Sähkölaitos',lat:61.4960,lon:23.7670,dy:0.004,dx:0.002}]},PL_DONE=new Set();
+const PLACEQ={tampere:[{q:'Pispala',lat:61.5045,lon:23.7000,dy:0.0006,path:[[61.5013,23.7226],[61.5064,23.6981],[61.5084,23.6872],[61.5085,23.6739]],rad:0.03,skip:/Kangasalan Pispala|Kangasala, Pispala|Folk|Sottiisi|Cafe Pispala|Pispalan Tarmo|Hauli pub|Ravintolapäivä|karnevaal|vappu/i,rules:[
+[/Saunasaare/i,61.4976,23.6928],[/Tahmelasta|alas Tahmelaan|Tahmelaa Pispalanharjulta|Tahmelasta Pispalanharju/i,61.4967,23.7098],
+[/Santalahdesta|Santalahden|Santalahti/i,61.5030,23.7235],[/Ansiokallio/i,61.4975,23.7270],[/Amurista/i,61.4982,23.7505],
+[/Naistenlahden turvevoima/i,61.5092,23.7767],[/Niemen ranta|Lentävänniemest/i,61.5200,23.6850],[/Ristimäest|Kaarilast/i,61.5030,23.6560],
+[/Pispala Näsijärveltä|Näsijärvi Pispalan suuntaan/i,61.5115,23.7040],[/Pyhäjärvi; Pispala, Viikinsaari/i,61.4930,23.6950],
+[/Näkymä Pispalanharjulta Pyhäjärvelle|näkymä Pispalanharjun itäpäästä Pyhäjärvelle|Pispalanharjulta Näsijärvelle|Näkymä Pispalanharjulta järvelle|Pispalanharjulta Näsijärvelle/i,61.5045,23.7090],
+[/uittotunneli|uittotunnel|irtouittotunneli|uittoradan|tukinuittorad/i,61.5068,23.6974],
+[/tukkitie|tukkiränni/i,61.5058,23.7005],[/rajaportti|Rajaportin|Pumppukaivonkadulta/i,61.5050,23.7040],
+[/rajalla olleen/i,61.5080,23.6760],[/länsipää|länsipäästä|Alapispalan Suoperä|Hyhky|Hyhkyn|Hyhkynlahti|Onnikka/i,61.5065,23.6880],
+[/Haulitorn|haulitehda|Haulitorn|Hauli/i,61.5052,23.7114],[/kirjasto/i,61.5030,23.7176],[/kansakoulu|Pispalan koulu|Pispalan koulun|Pispan koulu|Pispan palvelukeskus/i,61.5032,23.7126],
+[/kirkko/i,61.5063,23.7048],[/Ahjola|Siwa/i,61.5050,23.7092],[/työväentalo|työväenyhdistyksen talo|Ihanneliitto|W\.P\.K/i,61.5066,23.7032],
+[/Lauri Viita|Lauri Viidan|Viidan museo/i,61.5057,23.7012],[/punakaartilaismuistomerk|muistopatsas|Punakaartilaismuistomerkki/i,61.5058,23.7030],
+[/hyppyrimäki/i,61.5062,23.6990],[/kilometriportaat|portaat|portaissa|Portaat|rappus/i,61.5040,23.7080],[/Muumimaja|itäpää/i,61.5010,23.7215],
+[/Ylä-Voima|Voiman katolta|Voiman katolta|m10|M10|Voiman myymälä|Voima/i,61.5038,23.7140],[/Ala-Voima|alikulkutunneli|Alapispalassa|Ala-Pispala/i,61.5064,23.6981],
+[/Ylä-Pispala|Ylä - Pispala|Yliä|Ylä-Pispalassa|Pispankatu|Pispan/i,61.5025,23.7150],[/Mäkikadulla/i,61.5058,23.6990],[/Epilä/i,61.5064,23.6709],
+[/Tahmela/i,61.4980,23.7100],[/Pispalan valtatie|valtatiell|valtatiet|valtaie/i,61.5050,23.7090]]},{q:'Lielahti',lat:61.5125,lon:23.6780,dy:0.004,dx:0.008,rad:0.03},{q:'Tampereen Sähkölaitos',lat:61.4960,lon:23.7670,dy:0.004,dx:0.002,rad:0.03}]},PL_DONE=new Set();
 function hsh(s){let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return h}
+function isGen(c){return Math.abs(c[0]-61.5034)<.0009&&Math.abs(c[1]-23.7104)<.0012}
 async function addPlaces(my,sl,bb,a,z,have,fl){let n=0;
  for(const p of PLACEQ[sl]||[]){if(!bb.intersects(L.latLngBounds([p.lat-.02,p.lon-.04],[p.lat+.02,p.lon+.04])))continue;const k=p.q+'|'+a+'|'+z;
+  const rx=new RegExp(p.q.slice(0,-1),'i');
   if(!PL_DONE.has(k)){PL_DONE.add(k);const base=F+'?type=AllFields&lookfor='+encodeURIComponent('"'+p.q+'"')+'&filter[]=online_boolean:1&filter[]='+encodeURIComponent('format:"0/Image/"')+'&filter[]='+encodeURIComponent(`search_daterange_mv:"[${a} TO ${z}]"`)+'&limit=100&sort=relevance&'+fl;
-   const js=await Promise.all([1,2,3,4,5].map(i=>fj(base+'&page='+i,i)));
-   const rx=new RegExp(p.q.split(' ').pop().slice(0,-1),'i');
+   const js=await Promise.all([1,2,3,4,5].map(i=>fj(base+'&page='+i,0)));
    for(const j of js)for(const r of j.records||[]){if(!rx.test(r.title||''))continue;EX_REC['pl:'+r.id]=r}}
-  for(const id in EX_REC){if(id.slice(0,3)!=='pl:')continue;const r=EX_REC[id];if(!r||have.has(r.id))continue;if(!new RegExp(p.q.split(' ').pop().slice(0,-1),'i').test(r.title||''))continue;
+  const byId={};recs.forEach(q=>byId[q.id]=q);
+  for(const id in EX_REC){if(id.slice(0,3)!=='pl:')continue;const r=EX_REC[id];if(!r||!rx.test(r.title||'')||(p.skip&&p.skip.test(r.title||'')))continue;
    const y=+r.year||0;if(y&&(y<a||y>z))continue;if(!(r.images&&r.images.length)||BADT.test(r.title||'')||!okRec(r))continue;
-   if(recs.some(q=>q.id===r.id))continue;const c0=pt(r);let c;if(c0&&bb.contains(c0)&&Math.hypot(c0[0]-p.lat,c0[1]-p.lon)<0.03)c=c0;else if(c0)continue;else{const h=hsh(r.id),u=(h&1023)/1023,v=((h>>10)&1023)/1023-.5;if(p.path){const L=p.path.length-1,x=u*L,i=Math.min(L-1,Math.floor(x)),f=x-i,A=p.path[i],B=p.path[i+1];c=[A[0]+(B[0]-A[0])*f+v*2*p.dy,A[1]+(B[1]-A[1])*f]}else c=[p.lat+(u-.5)*2*p.dy,p.lon+v*2*p.dx]}
-   const rr=Object.assign({},r);rr._c=c;rr._prec=c0?'f':'otsikosta';rr._seeded=1;recs.push(rr);n++}}
+   const ex=byId[r.id];if(ex&&ex._seeded&&!isGen(ex._c)&&ex._prec!=='d')continue;
+   const c0=pt(r);let c,tag;const h=hsh(r.id),u=(h&1023)/1023,v=((h>>10)&1023)/1023-.5;
+   const jt=(h2)=>((((h>>h2)&255)/255)-.5)*0.0006;
+   if(c0&&!isGen(c0)&&Math.hypot(c0[0]-p.lat,c0[1]-p.lon)<p.rad){c=c0;tag='f'}
+   else if(c0&&!isGen(c0))continue;
+   else{let m=null;for(const ru of (p.rules||[]))if(ru[0].test(r.title||'')){m=ru;break}
+    if(m){c=[m[1]+jt(4),m[2]+jt(12)];tag='otsikosta'}
+    else if(!p.path){c=[p.lat+(u-.5)*2*p.dy,p.lon+v*2*p.dx];tag='arvaus_v5'}
+    else{const L1=p.path.length-1,x=u*L1,i=Math.min(L1-1,Math.floor(x)),f=x-i,A=p.path[i],B=p.path[i+1];c=[A[0]+(B[0]-A[0])*f+v*2*p.dy,A[1]+(B[1]-A[1])*f];tag='arvaus_v5'}}
+   if(ex){ex._c=c;ex._prec=tag;ex._seeded=1;n++}else{const rr=Object.assign({},r);rr._c=c;rr._prec=tag;rr._seeded=1;recs.push(rr);n++}}}
  return n}
 async function refine(my){await seedReady;await loadCitySeed(city||'muu');if(my!=seq)return;addExtra(my);
  let instant=0;
