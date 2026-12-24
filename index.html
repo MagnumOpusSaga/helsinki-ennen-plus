@@ -407,11 +407,13 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms)),ROADS={};
 function gcSave(){try{localStorage.setItem('hep_geo3',JSON.stringify(GC))}catch(_){}}
 async function nom(q,c,rad){const vb=[c[1]-rad*2,c[0]+rad,c[1]+rad*2,c[0]-rad].join(','),k='n3|'+q+'|'+vb;if(GC[k]!==undefined)return GC[k];await sleep(1100);
  try{const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=fi&bounded=1&viewbox='+vb+'&q='+encodeURIComponent(q));if(!r.ok)return null;const j=await r.json();GC[k]=j[0]?[+(+j[0].lat).toFixed(6),+(+j[0].lon).toFixed(6)]:null;gcSave();return GC[k]}catch(_){return null}}
-async function roadPts(c){const k=c[0].toFixed(3)+','+c[1].toFixed(3);if(ROADS[k])return ROADS[k];
- try{const q='[out:json][timeout:20];way(around:450,'+c[0]+','+c[1]+')[highway~"^(residential|tertiary|secondary|unclassified|living_street|pedestrian|primary|service|footway)$"];out geom 80;';
-  const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:'data='+encodeURIComponent(q)});const j=await r.json(),pts=[];
-  for(const w of j.elements||[]){const g=w.geometry||[];for(let i=0;i<g.length-1;i++){const a=g[i],b=g[i+1],n=Math.max(1,Math.round(Math.hypot(b.lat-a.lat,(b.lon-a.lon)*.5)/.00025));for(let t=0;t<n;t++)pts.push([a.lat+(b.lat-a.lat)*t/n,a.lon+(b.lon-a.lon)*t/n])}}
-  return ROADS[k]=pts}catch(_){return ROADS[k]=[]}}
+async function roadPts(c){const k=c[0].toFixed(3)+','+c[1].toFixed(3);if(ROADS[k]&&ROADS[k].length)return ROADS[k];
+ const q='[out:json][timeout:20];way(around:450,'+c[0]+','+c[1]+')[highway~"^(residential|tertiary|secondary|unclassified|living_street|pedestrian|primary|service|footway)$"];out geom 80;';
+ for(let t=0;t<3;t++){await sleep(1500+t*2500);
+  try{const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:'data='+encodeURIComponent(q)});if(!r.ok)continue;const j=await r.json(),pts=[];
+   for(const w of j.elements||[]){const g=w.geometry||[];for(let i=0;i<g.length-1;i++){const a=g[i],b=g[i+1],n=Math.max(1,Math.round(Math.hypot(b.lat-a.lat,(b.lon-a.lon)*.5)/.00025));for(let u=0;u<n;u++)pts.push([a.lat+(b.lat-a.lat)*u/n,a.lon+(b.lon-a.lon)*u/n])}}
+   if(pts.length)return ROADS[k]=pts}catch(_){}}
+ return []}
 const hsh2=s=>{let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return Math.abs(h)};
 function nameQs(r){const t=NORM(r.title||'').replace(/\([^)]*\)/g,' '),o=[];
  const a=/([A-ZÅÄÖ][\wåäöÅÄÖ-]*(?:katu|tie|kuja|tori|puisto|aukio|ranta|väylä|polku|silta|bulevardi|esplanadi|gatan|vägen|katu)\w*)\s+(\d+\w?)/i.exec(t);if(a)o.push([a[1]+' '+a[2],'a']);
