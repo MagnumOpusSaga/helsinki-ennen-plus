@@ -321,7 +321,7 @@ function parseBearing(t){const s=t||'';for(const [re,deg,lbl] of BEARING_MAP)if(
 let coneLayer=null;
 function drawCone(r){if(coneLayer){map.removeLayer(coneLayer);coneLayer=null}const b=(r._deg!=null)?{deg:r._deg,lbl:r._deg+'°'}:parseBearing(r.title);if(!b)return;const [la,ln]=r._c,R=0.0022,pts=[[la,ln]];for(let a=b.deg-28;a<=b.deg+28;a+=7){const rad=a*Math.PI/180;pts.push([la+R*Math.cos(rad),ln+(R*2.0)*Math.sin(rad)])}coneLayer=L.polygon(pts,{color:'#e0a24a',weight:1.5,fillColor:'#e0a24a',fillOpacity:.26,interactive:false}).addTo(map)}
 function locLabel(r){const e=$('#ploc');if(e&&recs[cur]===r)e.textContent=PL[r._prec||'d']}
-function prepare(list){const k={};list.forEach(r=>{const g=r._c.join();k[g]=(k[g]||0)+1});list.forEach(r=>{if(r._seeded&&!COR[r.id])return;if(COR[r.id]){r._c=COR[r.id];r._prec='k'}else r._prec=k[r._c.join()]>=3?'d':'f'})}
+function prepare(list){const k={};list.forEach(r=>{const g=r._c.join();k[g]=(k[g]||0)+1});list.forEach(r=>{if(r._seeded&&!COR[r.id])return;if(COR[r.id]){r._c=COR[r.id];r._prec='k'}else r._prec=k[r._c.join()]>=2?'d':'f'})}
 $('#mv').onclick=()=>{dragOn=!dragOn;$('#mv').textContent='Siirtotila: '+(dragOn?'päällä':'pois');status(dragOn?'Vedä kuva oikeaan paikkaan, tallentuu selaimeen':'');draw()};
 $('#cor').onclick=async()=>{const t=JSON.stringify(COR);try{await navigator.clipboard.writeText(t);status('Korjaukset kopioitu leikepöydälle')}catch(_){status('Kopiointi ei onnistunut: '+t.slice(0,80))}};
 saveCor();
