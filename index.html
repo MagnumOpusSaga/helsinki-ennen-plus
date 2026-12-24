@@ -429,7 +429,7 @@ async function locateAll(my){if(locBusy)return;locBusy=1;try{
  draw();
  // loput: levitä lähialueen teille, ei vedelle
  const left=recs.filter(r=>r._prec==='d'&&!COR[r.id]&&!r._seeded),grp={};left.forEach(r=>{const k=r._c.join();(grp[k]=grp[k]||[]).push(r)});
- for(const k in grp){if(my!=seq)return;const L0=grp[k],c=L0[0]._c,pts=await roadPts(c);if(!pts.length)continue;L0.sort((a,b)=>hsh2(a.id)-hsh2(b.id));
+ for(const k in grp){if(my!=seq)return;const L0=grp[k],c=L0[0]._c;let pts=await roadPts(c);if(!pts.length){pts=[];for(let i=0;i<400;i++){const a=i*2.4,rr=.00012*Math.sqrt(i+1);pts.push([c[0]+rr*Math.sin(a),c[1]+rr*Math.cos(a)*2])}}L0.sort((a,b)=>hsh2(a.id)-hsh2(b.id));
   L0.forEach((r,i)=>{const p=pts[Math.floor(i*pts.length/L0.length)];r._c=[p[0],p[1]];r._prec='p';r._loc=1});draw()}
  if(my==seq){const h=recs.filter(r=>r._prec==='d').length;status(`${recs.length} kuvaa kartalla`+(h?`, ${h} odottaa paikannusta`:', kaikki paikannettu')+'. Keltainen = likimääräinen paikka naapurustossa')}
 }finally{locBusy=0}}
