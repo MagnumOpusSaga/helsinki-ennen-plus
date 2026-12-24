@@ -399,7 +399,7 @@ async function refine(my){await seedReady;await loadCitySeed(city||'muu');if(my!
  let instant=0;
  for(const r of recs){if(r._prec!=='k'&&PHOTO_SEED[r.id]&&(r._prec==='d'||PHOTO_SEED[r.id][2]==='osoite')){const ps=PHOTO_SEED[r.id];r._c=[ps[0],ps[1]];r._prec=ps[2]||'a';if(ps.length>=4)r._deg=ps[3];r._seeded=1;instant++}}
  if(instant>0)draw();
- if(my==seq){const h=recs.filter(r=>r._prec==='d').length;status(`${recs.length-h} kuvaa paikalla`+(h?` (${h} piilossa: tarkkaa paikkaa ei vielä tiedossa)`:'')+'. Vihreä = osoite, oranssi = otsikon paikannimi, harmaa = kuvasta päätelty arvaus, punainen = arkiston koordinaatti')}
+ if(my==seq){const h=recs.filter(r=>r._prec==='d').length;status(`${recs.length-h} kuvaa paikalla`+(h?` (${h} paikannetaan…)`:'')+'. Vihreä = osoite, oranssi = otsikon paikannimi, harmaa = kuvasta päätelty arvaus, punainen = arkiston koordinaatti')}
  await ex;if(my==seq)locateAll(my)}
 
 /* ===== Paikannuskone: jokainen jaetun arkistopisteen kuva saa oman paikan ===== */
@@ -419,18 +419,22 @@ function nameQs(r){const t=NORM(r.title||'').replace(/\([^)]*\)/g,' '),o=[];
  const a=/([A-ZÅÄÖ][\wåäöÅÄÖ-]*(?:katu|tie|kuja|tori|puisto|aukio|ranta|väylä|polku|silta|bulevardi|esplanadi|gatan|vägen|katu)\w*)\s+(\d+\w?)/i.exec(t);if(a)o.push([a[1]+' '+a[2],'a']);
  const b=/([A-ZÅÄÖ][\wåäöÅÄÖ-]*(?:katu|tie|kuja|tori|puisto|aukio|ranta|väylä|polku|silta|bulevardi|esplanadi)\w*)/.exec(t);if(b&&!a)o.push([b[1],'otsikosta']);
  const w=t.match(/[A-ZÅÄÖ][a-zåäö]{3,}(?:\s+[A-ZÅÄÖ][a-zåäö]{3,})?/g)||[];w.slice(0,3).forEach(x=>o.push([x,'otsikosta']));return o.slice(0,4)}
-let locBusy=0;
+let locBusy=0,LOC={};try{LOC=JSON.parse(localStorage.getItem('hep_loc')||'{}')}catch(_){}
+function locSave(){try{localStorage.setItem('hep_loc',JSON.stringify(LOC))}catch(_){}}
+function locKeep(r){LOC[r.id]=[+r._c[0].toFixed(6),+r._c[1].toFixed(6),r._prec]}
+
 async function locateAll(my){if(locBusy)return;locBusy=1;try{
+ let ap=0;for(const r of recs)if(r._prec==='d'&&!COR[r.id]&&!r._seeded&&LOC[r.id]){r._c=[LOC[r.id][0],LOC[r.id][1]];r._prec=LOC[r.id][2];r._loc=1;ap++}if(ap)draw();
  const todo=recs.filter(r=>r._prec==='d'&&!COR[r.id]&&!r._seeded&&!r._loc);let budget=24,done=0;
  for(const r of todo){if(my!=seq)return;if(budget<=0)break;
   for(const [q,tag] of nameQs(r)){if(budget<=0||my!=seq)break;const cached=Object.keys(GC).length&&GC['n3|'+q+'|'+[r._c[1]-.07,r._c[0]+.035,r._c[1]+.07,r._c[0]-.035].join(',')]!==undefined;if(!cached)budget--;
-   const c=await nom(q+', '+(city||''),r._c,.035);if(c&&Math.hypot(c[0]-r._c[0],(c[1]-r._c[1])*.5)<.03){r._c=c;r._prec=tag;r._loc=1;done++;break}}
+   const c=await nom(q+', '+(city||''),r._c,.035);if(c&&Math.hypot(c[0]-r._c[0],(c[1]-r._c[1])*.5)<.03){r._c=c;r._prec=tag;r._loc=1;locKeep(r);done++;break}}
   if(done&&done%6===0)draw()}
- draw();
+ locSave();draw();
  // loput: levitä lähialueen teille, ei vedelle
  const left=recs.filter(r=>r._prec==='d'&&!COR[r.id]&&!r._seeded),grp={};left.forEach(r=>{const k=r._c.join();(grp[k]=grp[k]||[]).push(r)});
  for(const k in grp){if(my!=seq)return;const L0=grp[k],c=L0[0]._c;let pts=await roadPts(c);if(!pts.length){pts=[];for(let i=0;i<400;i++){const a=i*2.4,rr=.00012*Math.sqrt(i+1);pts.push([c[0]+rr*Math.sin(a),c[1]+rr*Math.cos(a)*2])}}L0.sort((a,b)=>hsh2(a.id)-hsh2(b.id));
-  L0.forEach((r,i)=>{const p=pts[Math.floor(i*pts.length/L0.length)];r._c=[p[0],p[1]];r._prec='p';r._loc=1});draw()}
+  L0.forEach((r,i)=>{const p=pts[Math.floor(i*pts.length/L0.length)];r._c=[p[0],p[1]];r._prec='p';r._loc=1;locKeep(r)});locSave();draw()}
  if(my==seq){const h=recs.filter(r=>r._prec==='d').length;status(`${recs.length} kuvaa kartalla`+(h?`, ${h} odottaa paikannusta`:', kaikki paikannettu')+'. Keltainen = likimääräinen paikka naapurustossa')}
 }finally{locBusy=0}}
 const M_MAP=new Map();
