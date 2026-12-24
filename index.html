@@ -262,7 +262,7 @@ function pt(r){for(const g of r.geoLocations||[]){const m=/^POINT\s*\(\s*([\d.\-
  for(const g of r.geoLocations||[]){if(!/^POLYGON/.test(g))continue;const n=g.match(/-?\d+\.?\d*\s+-?\d+\.?\d*/g);if(!n)continue;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const q of n){const[x,y]=q.split(/\s+/).map(Number);x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}if(Math.max(x1-x0,y1-y0)<=0.012)return[(y0+y1)/2,(x0+x1)/2]}return null}
 const img=(r,s)=>r.images&&r.images[0]?FB+r.images[0].replace('size=large','size='+s):'';
 const BADT=/piirros|piirust|maalaus|akvarell|öljyvär|litografi|kaiverrus|etsaus|grafiik|puupiir|kuparipiir|kuvitus|luonnos|pohjapiir|asemapiir|julkisivupiir|ritning|teckning|målning|gravyr|kirje|käsikirjoitu|todistus|pöytäkirj|sopimus|lasku|kuitti|luettelo|passi|päiväkirj|veistos|puuveistos|kiviveistos|reliefi|alttaritaul|krusifiks|ikoni|tekstiil|huonekal|astia|koru|mitali|kolikko|postimerkki|sinetti|vaakuna|leike|ilmoitus|kansilehti|nimilehti|brev|handling|skulptur|träskulptur|föremål|potretti|valokuvaamo|studio|suku|sisarus|veljeks|aviopari|kihlapari|morsian|sulhanen|rippikuva|koulukuva|luokkakuva|sairaanhoitaja|lääkäri|\bpoika\b|\btyttö\b|\bisä\b|\bäiti\b|mummo|vaari|isoisä|isoäiti|tytär|abiturientti|ylioppilas|rintakuva|siskon|muotokuva|ateljee|henkilökuva|porträtt|ryhmäkuva|ryhmä|joukko|perhe|perheen|henkilö|portr|sisätila|sisäkuva|sisustus|sisältä|interiör|kokous|juhla|häät|hautajai|esine|esineet|näyttely|vauva|lapsi|lapset|pariskunta|rouva|herra|varatuomari|tohtori|professori|neiti|koira|hevonen|asetelma|kartta|mainos|kortti|asiakirja|julistus|\bkuva\b$/i;
-let showD=false,lastQk='';
+let showD=true,lastQk='';
 const CITIES=[['Helsinki',60.1699,24.9384],['Espoo',60.2055,24.6559],['Vantaa',60.2934,25.0378],['Tampere',61.4978,23.7610],['Turku',60.4518,22.2666],['Oulu',65.0121,25.4651],['Jyväskylä',62.2426,25.7473],['Lahti',60.9827,25.6612],['Kuopio',62.8924,27.6770],['Pori',61.4851,21.7974],['Vaasa',63.0951,21.6165],['Joensuu',62.6010,29.7636],['Lappeenranta',61.0587,28.1887],['Hämeenlinna',60.9959,24.4643],['Savonlinna',61.8688,28.8785],['Mikkeli',61.6886,27.2723],['Porvoo',60.3932,25.6651],['Rauma',61.1272,21.5113],['Kotka',60.4664,26.9458],['Rovaniemi',66.5039,25.7294],['Kajaani',64.2222,27.7278],['Kokkola',63.8385,23.1307],['Seinäjoki',62.7903,22.8403],['Maarianhamina',60.0973,19.9348],['Viipuri',60.7094,28.7519],['Kangasala',61.4637,24.0657],['Ylöjärvi',61.5499,23.5976],['Nokia',61.4784,23.5039],['Lempäälä',61.3141,23.7552],['Pirkkala',61.4666,23.6425],['Valkeakoski',61.2647,24.0322],['Orivesi',61.6779,24.3585]];
 let city='Helsinki',isHel=true;
 const GOODS=/rakennu|katu|kadut|\btie\b|esplanadi|bulevardi|kuja|polku|väylä|penger|tori|aukio|silta|sillat|kirkko|kirkot|talo|talot|asema|satama|puisto|kaupunkikuva|kaupunkinäkym|maisema|panoraama|joki|koski|järvi|ranta|tehdas|linna|koulu|sairaala|hotelli|teatteri|raatihuone|torni|näkymä|ilmakuva|saari|lahti|niemi|kallio|byggnad|gator|stadsmilj|parker|broar|hamn|kyrka|kyrkor|landskap|\bvy\b|torg|\bbro\b|fabrik|station|ravintola|kauppa|rautatie|laituri|piha|kortteli|kaupunginosa/i;
@@ -395,11 +395,42 @@ async function addPlaces(my,sl,bb,a,z,have,fl){let n=0;
     else continue}
    if(ex){ex._c=c;ex._prec=tag;ex._seeded=1;n++}else{const rr=Object.assign({},r);rr._c=c;rr._prec=tag;rr._seeded=1;recs.push(rr);n++}}}
  return n}
-async function refine(my){await seedReady;await loadCitySeed(city||'muu');if(my!=seq)return;addExtra(my);
+async function refine(my){await seedReady;await loadCitySeed(city||'muu');if(my!=seq)return;const ex=addExtra(my);
  let instant=0;
  for(const r of recs){if(r._prec!=='k'&&PHOTO_SEED[r.id]&&(r._prec==='d'||PHOTO_SEED[r.id][2]==='osoite')){const ps=PHOTO_SEED[r.id];r._c=[ps[0],ps[1]];r._prec=ps[2]||'a';if(ps.length>=4)r._deg=ps[3];r._seeded=1;instant++}}
  if(instant>0)draw();
- if(my==seq){const h=recs.filter(r=>r._prec==='d').length;status(`${recs.length-h} kuvaa paikalla`+(h?` (${h} piilossa: tarkkaa paikkaa ei vielä tiedossa)`:'')+'. Vihreä = osoite, oranssi = otsikon paikannimi, harmaa = kuvasta päätelty arvaus, punainen = arkiston koordinaatti')}}
+ if(my==seq){const h=recs.filter(r=>r._prec==='d').length;status(`${recs.length-h} kuvaa paikalla`+(h?` (${h} piilossa: tarkkaa paikkaa ei vielä tiedossa)`:'')+'. Vihreä = osoite, oranssi = otsikon paikannimi, harmaa = kuvasta päätelty arvaus, punainen = arkiston koordinaatti')}
+ await ex;if(my==seq)locateAll(my)}
+
+/* ===== Paikannuskone: jokainen jaetun arkistopisteen kuva saa oman paikan ===== */
+const sleep=ms=>new Promise(r=>setTimeout(r,ms)),ROADS={};
+function gcSave(){try{localStorage.setItem('hep_geo3',JSON.stringify(GC))}catch(_){}}
+async function nom(q,c,rad){const vb=[c[1]-rad*2,c[0]+rad,c[1]+rad*2,c[0]-rad].join(','),k='n3|'+q+'|'+vb;if(GC[k]!==undefined)return GC[k];await sleep(1100);
+ try{const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=fi&bounded=1&viewbox='+vb+'&q='+encodeURIComponent(q));if(!r.ok)return null;const j=await r.json();GC[k]=j[0]?[+(+j[0].lat).toFixed(6),+(+j[0].lon).toFixed(6)]:null;gcSave();return GC[k]}catch(_){return null}}
+async function roadPts(c){const k=c[0].toFixed(3)+','+c[1].toFixed(3);if(ROADS[k])return ROADS[k];
+ try{const q='[out:json][timeout:20];way(around:450,'+c[0]+','+c[1]+')[highway~"^(residential|tertiary|secondary|unclassified|living_street|pedestrian|primary|service|footway)$"];out geom 80;';
+  const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:'data='+encodeURIComponent(q)});const j=await r.json(),pts=[];
+  for(const w of j.elements||[]){const g=w.geometry||[];for(let i=0;i<g.length-1;i++){const a=g[i],b=g[i+1],n=Math.max(1,Math.round(Math.hypot(b.lat-a.lat,(b.lon-a.lon)*.5)/.00025));for(let t=0;t<n;t++)pts.push([a.lat+(b.lat-a.lat)*t/n,a.lon+(b.lon-a.lon)*t/n])}}
+  return ROADS[k]=pts}catch(_){return ROADS[k]=[]}}
+const hsh2=s=>{let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return Math.abs(h)};
+function nameQs(r){const t=NORM(r.title||'').replace(/\([^)]*\)/g,' '),o=[];
+ const a=/([A-ZÅÄÖ][\wåäöÅÄÖ-]*(?:katu|tie|kuja|tori|puisto|aukio|ranta|väylä|polku|silta|bulevardi|esplanadi|gatan|vägen|katu)\w*)\s+(\d+\w?)/i.exec(t);if(a)o.push([a[1]+' '+a[2],'a']);
+ const b=/([A-ZÅÄÖ][\wåäöÅÄÖ-]*(?:katu|tie|kuja|tori|puisto|aukio|ranta|väylä|polku|silta|bulevardi|esplanadi)\w*)/.exec(t);if(b&&!a)o.push([b[1],'otsikosta']);
+ const w=t.match(/[A-ZÅÄÖ][a-zåäö]{3,}(?:\s+[A-ZÅÄÖ][a-zåäö]{3,})?/g)||[];w.slice(0,3).forEach(x=>o.push([x,'otsikosta']));return o.slice(0,4)}
+let locBusy=0;
+async function locateAll(my){if(locBusy)return;locBusy=1;try{
+ const todo=recs.filter(r=>r._prec==='d'&&!COR[r.id]&&!r._seeded&&!r._loc);let budget=24,done=0;
+ for(const r of todo){if(my!=seq)return;if(budget<=0)break;
+  for(const [q,tag] of nameQs(r)){if(budget<=0||my!=seq)break;const cached=Object.keys(GC).length&&GC['n3|'+q+'|'+[r._c[1]-.07,r._c[0]+.035,r._c[1]+.07,r._c[0]-.035].join(',')]!==undefined;if(!cached)budget--;
+   const c=await nom(q+', '+(city||''),r._c,.035);if(c&&Math.hypot(c[0]-r._c[0],(c[1]-r._c[1])*.5)<.03){r._c=c;r._prec=tag;r._loc=1;done++;break}}
+  if(done&&done%6===0)draw()}
+ draw();
+ // loput: levitä lähialueen teille, ei vedelle
+ const left=recs.filter(r=>r._prec==='d'&&!COR[r.id]&&!r._seeded),grp={};left.forEach(r=>{const k=r._c.join();(grp[k]=grp[k]||[]).push(r)});
+ for(const k in grp){if(my!=seq)return;const L0=grp[k],c=L0[0]._c,pts=await roadPts(c);if(!pts.length)continue;L0.sort((a,b)=>hsh2(a.id)-hsh2(b.id));
+  L0.forEach((r,i)=>{const p=pts[Math.floor(i*pts.length/L0.length)];r._c=[p[0],p[1]];r._prec='p';r._loc=1});draw()}
+ if(my==seq){const h=recs.filter(r=>r._prec==='d').length;status(`${recs.length} kuvaa kartalla`+(h?`, ${h} odottaa paikannusta`:', kaikki paikannettu')+'. Keltainen = likimääräinen paikka naapurustossa')}
+}finally{locBusy=0}}
 const M_MAP=new Map();
 function draw(){
  const used={},want=new Set(),toAdd=[],toRem=[],gal=$('#gal');
