@@ -289,11 +289,13 @@ async function load(){
  const base=F+'?type=AllFields&lookfor='+encodeURIComponent(kw)+'&filter[]=online_boolean:1&filter[]=format:"0/Image/"'+(isHel&&$('#onlyhkm').checked?'&filter[]=building:"0/HKM/"':'')+
  '&filter[]='+encodeURIComponent(`search_daterange_mv:"[${a} TO ${z}]"`)+'&filter[]='+encodeURIComponent(`location_geo:"Within(ENVELOPE(${b.getWest()},${b.getEast()},${b.getNorth()},${b.getSouth()}))"`)+
  '&limit=100&sort=relevance&'+['title','id','year','geoLocations','images','imageRights','nonPresenterAuthors','buildings','subjects'].map(f=>'field[]='+f).join('&');
- const out=[];let total=0;
- try{const js=await Promise.all([1,2,3,4,5,6].map(p=>fj(base+'&page='+p,p)));if(my!=seq)return;total=(js[0]&&js[0].resultCount)||0;
-  for(const j of js)for(const r of j.records||[]){const c=pt(r);if(c&&r.images&&r.images.length&&!BADT.test(r.title||'')&&okRec(r)){r._c=c;out.push(r)}}
-  if(!out.length&&!js.some(j=>j.records&&j.records.length))throw new Error('ei vastausta')}catch(e){status('Finna ei vastannut ('+(e&&e.message||e)+'). Avaa tiedosto oikeassa selaimessa (Chrome, Safari, Firefox), ei Clauden esikatselussa.');return}
- {const qk=[dec,yr,kw,$('#onlyhkm').checked].join('|'),curId=recs[cur]&&recs[cur].id;if(qk!==lastQk){recs=[];lastQk=qk}const have=new Set(recs.map(r=>r.id));for(const r of out)if(!have.has(r.id))recs.push(r);recs.sort((x,y)=>(+x.year||0)-(+y.year||0));cur=curId?recs.findIndex(r=>r.id===curId):-1}prepare(recs);draw();status(`${recs.length} kuvaa kartalla (${total} osumaa alueella)`);refine(my)}
+ const out=[];let total=0;const got=new Set();
+ const take=js=>{for(const j of js)for(const r of j.records||[]){if(got.has(r.id))continue;got.add(r.id);const c=pt(r);if(c&&r.images&&r.images.length&&!BADT.test(r.title||'')&&okRec(r)){r._c=c;out.push(r)}}};
+ const merge=()=>{const qk=[dec,yr,kw,$('#onlyhkm').checked].join('|'),curId=recs[cur]&&recs[cur].id;if(qk!==lastQk){recs=[];lastQk=qk}const have=new Set(recs.map(r=>r.id));for(const r of out)if(!have.has(r.id))recs.push(r);recs.sort((x,y)=>(+x.year||0)-(+y.year||0));cur=curId?recs.findIndex(r=>r.id===curId):-1;prepare(recs);draw();status(`${recs.length} kuvaa kartalla (${total} osumaa alueella)`)};
+ try{const P=[1,2,3,4,5,6].map(p=>fj(base+'&page='+p,0));const a=await Promise.all(P.slice(0,2));if(my!=seq)return;total=(a[0]&&a[0].resultCount)||0;take(a);
+  if(!out.length&&!a.some(j=>j.records&&j.records.length)){const b0=await Promise.all(P.slice(2));if(my!=seq)return;if(!b0.some(j=>j.records&&j.records.length))throw new Error('ei vastausta');take(b0)}
+  merge();if(P.length){const b=await Promise.all(P.slice(2));if(my!=seq)return;const n0=out.length;take(b);if(out.length>n0)merge()}}catch(e){status('Finna ei vastannut ('+(e&&e.message||e)+'). Avaa tiedosto oikeassa selaimessa (Chrome, Safari, Firefox), ei Clauden esikatselussa.');return}
+ refine(my)}
 
 function pick(r){map.setView(r._c,Math.max(map.getZoom(),18));status('Klikkaa kartalta kohta, josta kuva on otettu tai jota se esittää');map.getContainer().style.cursor='crosshair';
  map.once('click',e=>{map.getContainer().style.cursor='';r._c=[e.latlng.lat,e.latlng.lng];r._prec='k';COR[r.id]=[+e.latlng.lat.toFixed(6),+e.latlng.lng.toFixed(6)];saveCor();draw();locLabel(r);status('Paikka tallennettu selaimeen')})}
