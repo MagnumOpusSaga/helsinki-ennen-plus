@@ -355,17 +355,17 @@ async function addExtra(my){const sl=citySlug(city||'');if(!city||!EX_CITIES.has
  for(const id in EXTRA){const r=EX_REC[id];if(!r||have.has(id))continue;const y=+r.year||0;if(y&&(y<a||y>z))continue;if(!bb.contains([EXTRA[id][0],EXTRA[id][1]]))continue;if(!(r.images&&r.images.length)||BADT.test(r.title||'')||!okRec(r))continue;r._c=[EXTRA[id][0],EXTRA[id][1]];r._prec=EXTRA[id][2]||'otsikosta';r._seeded=1;recs.push(r);n++}
  n+=await addPlaces(my,sl,bb,a,z,have,fl);
  if(n){const cid=recs[cur]&&recs[cur].id;recs.sort((x,y)=>(+x.year||0)-(+y.year||0));if(cid)cur=recs.findIndex(r=>r.id===cid);draw()}}
-const PLACEQ={tampere:[{q:'Pispala',lat:61.4905,lon:23.6965,dy:0.0022,dx:0.0045},{q:'Lielahti',lat:61.5125,lon:23.6780,dy:0.004,dx:0.008},{q:'Tampereen Sähkölaitos',lat:61.4960,lon:23.7670,dy:0.004,dx:0.002}]},PL_DONE=new Set();
+const PLACEQ={tampere:[{q:'Pispala',lat:61.5045,lon:23.7000,dy:0.0006,dx:0.0005,path:[[61.5013,23.7226],[61.5064,23.6981],[61.5084,23.6872],[61.5085,23.6739]],rad:0.03},{q:'Lielahti',lat:61.5125,lon:23.6780,dy:0.004,dx:0.008},{q:'Tampereen Sähkölaitos',lat:61.4960,lon:23.7670,dy:0.004,dx:0.002}]},PL_DONE=new Set();
 function hsh(s){let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return h}
 async function addPlaces(my,sl,bb,a,z,have,fl){let n=0;
- for(const p of PLACEQ[sl]||[]){if(!bb.contains([p.lat,p.lon]))continue;const k=p.q+'|'+a+'|'+z;
+ for(const p of PLACEQ[sl]||[]){if(!bb.intersects(L.latLngBounds([p.lat-.02,p.lon-.04],[p.lat+.02,p.lon+.04])))continue;const k=p.q+'|'+a+'|'+z;
   if(!PL_DONE.has(k)){PL_DONE.add(k);const base=F+'?type=AllFields&lookfor='+encodeURIComponent('"'+p.q+'"')+'&filter[]=online_boolean:1&filter[]='+encodeURIComponent('format:"0/Image/"')+'&filter[]='+encodeURIComponent(`search_daterange_mv:"[${a} TO ${z}]"`)+'&limit=100&sort=relevance&'+fl;
    const js=await Promise.all([1,2,3,4,5].map(i=>fetch(base+'&page='+i).then(r=>r.json()).catch(()=>({records:[]}))));
    const rx=new RegExp(p.q.split(' ').pop().slice(0,-1),'i');
    for(const j of js)for(const r of j.records||[]){if(!rx.test(r.title||''))continue;EX_REC['pl:'+r.id]=r}}
   for(const id in EX_REC){if(id.slice(0,3)!=='pl:')continue;const r=EX_REC[id];if(!r||have.has(r.id))continue;if(!new RegExp(p.q.split(' ').pop().slice(0,-1),'i').test(r.title||''))continue;
    const y=+r.year||0;if(y&&(y<a||y>z))continue;if(!(r.images&&r.images.length)||BADT.test(r.title||'')||!okRec(r))continue;
-   if(recs.some(q=>q.id===r.id))continue;const c0=pt(r);let c;if(c0&&bb.contains(c0)&&Math.hypot(c0[0]-p.lat,c0[1]-p.lon)<0.03)c=c0;else if(c0)continue;else{const h=hsh(r.id);c=[p.lat+((h&1023)/1023-.5)*2*p.dy,p.lon+(((h>>10)&1023)/1023-.5)*2*p.dx]}
+   if(recs.some(q=>q.id===r.id))continue;const c0=pt(r);let c;if(c0&&bb.contains(c0)&&Math.hypot(c0[0]-p.lat,c0[1]-p.lon)<0.03)c=c0;else if(c0)continue;else{const h=hsh(r.id),u=(h&1023)/1023,v=((h>>10)&1023)/1023-.5;if(p.path){const L=p.path.length-1,x=u*L,i=Math.min(L-1,Math.floor(x)),f=x-i,A=p.path[i],B=p.path[i+1];c=[A[0]+(B[0]-A[0])*f+v*2*p.dy,A[1]+(B[1]-A[1])*f]}else c=[p.lat+(u-.5)*2*p.dy,p.lon+v*2*p.dx]}
    const rr=Object.assign({},r);rr._c=c;rr._prec=c0?'f':'otsikosta';rr._seeded=1;recs.push(rr);n++}}
  return n}
 async function refine(my){await seedReady;await loadCitySeed(city||'muu');if(my!=seq)return;addExtra(my);
