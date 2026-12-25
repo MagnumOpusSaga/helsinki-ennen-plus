@@ -345,7 +345,7 @@ const dist=(a,b)=>Math.hypot((a[0]-b[0])*111,(a[1]-b[1])*55);
 async function geo(q){if(q in GC)return GC[q];const w=lastNet+350-Date.now();if(w>0)await new Promise(r=>setTimeout(r,w));lastNet=Date.now();
  let v=0;try{const j=await (await fetch('https://photon.komoot.io/api/?limit=1&bbox=24.80,60.10,25.25,60.30&q='+encodeURIComponent(q))).json();const f=j.features&&j.features[0];if(f){const pr=f.properties||{};v=[f.geometry.coordinates[1],f.geometry.coordinates[0],(pr.type==='district'||pr.type==='locality'||pr.type==='city'||pr.type==='state'||pr.type==='county')?1:0]}}catch(_){return null}
  GC[q]=v;try{localStorage.setItem('hep_geo3',JSON.stringify(GC))}catch(_){}return v}
-const EXTRA={},EX_LOADED=new Set(),EX_REC={};const EX_CITIES=new Set(['kangasala','ylojarvi','tampere','helsinki']);
+const EXTRA={},EX_LOADED=new Set(),EX_REC={};const EX_CITIES=new Set(['kangasala','ylojarvi','tampere','helsinki','vantaa']);
 async function addExtra(my){const sl=citySlug(city||'');if(!city||!EX_CITIES.has(sl))return;
  if(!EX_LOADED.has(sl)){EX_LOADED.add(sl);try{const r=await fetch('extra/'+sl+'.json');if(r.ok)Object.assign(EXTRA,await r.json())}catch(_){}}
  const bb=map.getBounds().pad(0.2),[a,z]=yr||[DEC[dec][0],DEC[dec][1]],have=new Set(recs.map(r=>r.id));
