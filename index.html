@@ -267,7 +267,7 @@ const CITIES=[['Helsinki',60.1699,24.9384],['Espoo',60.2055,24.6559],['Vantaa',6
 let city='Helsinki',isHel=true;
 const GOODS=/rakennu|katu|kadut|\btie\b|esplanadi|bulevardi|kuja|polku|väylä|penger|tori|aukio|silta|sillat|kirkko|kirkot|talo|talot|asema|satama|puisto|kaupunkikuva|kaupunkinäkym|maisema|panoraama|joki|koski|järvi|ranta|tehdas|linna|koulu|sairaala|hotelli|teatteri|raatihuone|torni|näkymä|ilmakuva|saari|lahti|niemi|kallio|byggnad|gator|stadsmilj|parker|broar|hamn|kyrka|kyrkor|landskap|\bvy\b|torg|\bbro\b|fabrik|station|ravintola|kauppa|rautatie|laituri|piha|kortteli|kaupunginosa/i;
 const BADS=/piirros|piirust|maalaus|akvarell|öljyvär|litografi|kaiverrus|etsaus|grafiik|puupiir|kuparipiir|kuvitus|luonnos|pohjapiir|asemapiir|julkisivupiir|ritning|teckning|målning|gravyr|kirje|asiakirj|käsikirjoitu|todistus|pöytäkirj|sopimus|veistos|puuveistos|kiviveistos|reliefi|alttaritaul|krusifiks|ikoni|esine|esineet|tekstiil|huonekal|astia|koru|mitali|kolikko|postimerkki|sinetti|vaakuna|brev|handling|skulptur|träskulptur|föremål|potretti|valokuvaamo|ateljee|studio|suku|sisarus|veljeks|aviopari|kihlapari|morsian|sulhanen|rippikuva|koulukuva|luokkakuva|muotokuv|ryhmäkuv|henkilökuv|perhe|henkilö|ihmiset|ihmisiä|lapset|naiset|naisia|miehet|miehiä|nuoret|nuoria|vauva|häät|hautajai|juhlat|porträtt|grupp|familj|personer|barn|kvinnor|bröllop|sotilaat|sotilas|lotta|upseeri|urheilij|opiskelij|oppilaat|koululais|pojat|tytöt|työntekijät|työmiehet|ammatit|vierailu/i;
-function okRec(r){const sub=(r.subjects||[]).map(x=>[].concat(x).join(' ')).join(' | '),txt=sub+' '+(r.title||'');if(BADS.test(txt))return false;return GOODS.test(txt)}
+function okRec(r){if((r.formats||[]).some(f=>/Piirustus|Kartta|Asiakirja|Käsikirjoitus/i.test((f&&(f.translated||f.value))||'')))return false;const sub=(r.subjects||[]).map(x=>[].concat(x).join(' ')).join(' | '),txt=sub+' '+(r.title||'');if(BADS.test(txt))return false;return GOODS.test(txt)}
 function setCity(){const c=map.getCenter();let b='',d=1e9;for(const x of CITIES){const dd=Math.hypot((x[1]-c.lat)*111,(x[2]-c.lng)*(111*Math.cos(x[1]*Math.PI/180)));if(dd<d){d=dd;b=x[0]}}if(d>35)b='';
  if(b!==city){const was=isHel;city=b;isHel=b==='Helsinki';$('#cityS').value=b;$('#hk').style.display=isHel?'':'none';if(was!==isHel){try{setBm()}catch(_){}}}}
 map.on('moveend',setCity);
@@ -288,7 +288,7 @@ async function load(){
  const my=++seq,b=map.getBounds().pad(0.6),[a,z]=yr||[DEC[dec][0],DEC[dec][1]];status('Haetaan kuvia…');
  const base=F+'?type=AllFields&lookfor='+encodeURIComponent(kw)+'&filter[]=online_boolean:1&filter[]=format:"0/Image/"'+(isHel&&$('#onlyhkm').checked?'&filter[]=building:"0/HKM/"':'')+
  '&filter[]='+encodeURIComponent(`search_daterange_mv:"[${a} TO ${z}]"`)+'&filter[]='+encodeURIComponent(`location_geo:"Within(ENVELOPE(${b.getWest()},${b.getEast()},${b.getNorth()},${b.getSouth()}))"`)+
- '&limit=100&sort=relevance&'+['title','id','year','geoLocations','images','imageRights','nonPresenterAuthors','buildings','subjects'].map(f=>'field[]='+f).join('&');
+ '&limit=100&sort=relevance&'+['title','id','year','geoLocations','images','imageRights','nonPresenterAuthors','buildings','subjects','formats'].map(f=>'field[]='+f).join('&');
  const out=[];let total=0;const got=new Set();
  const take=js=>{for(const j of js)for(const r of j.records||[]){if(got.has(r.id))continue;got.add(r.id);const c=pt(r);if(c&&r.images&&r.images.length&&!BADT.test(r.title||'')&&okRec(r)){r._c=c;out.push(r)}}};
  const merge=()=>{const qk=[dec,yr,kw,$('#onlyhkm').checked].join('|'),curId=recs[cur]&&recs[cur].id;if(qk!==lastQk){recs=[];lastQk=qk}const have=new Set(recs.map(r=>r.id));for(const r of out)if(!have.has(r.id))recs.push(r);recs.sort((x,y)=>(+x.year||0)-(+y.year||0));cur=curId?recs.findIndex(r=>r.id===curId):-1;prepare(recs);draw();status(`${recs.length} kuvaa kartalla (${total} osumaa alueella)`)};
@@ -350,7 +350,7 @@ async function addExtra(my){const sl=citySlug(city||'');if(!city||!EX_CITIES.has
  if(!EX_LOADED.has(sl)){EX_LOADED.add(sl);try{const r=await fetch('extra/'+sl+'.json');if(r.ok)Object.assign(EXTRA,await r.json())}catch(_){}}
  const bb=map.getBounds().pad(0.2),[a,z]=yr||[DEC[dec][0],DEC[dec][1]],have=new Set(recs.map(r=>r.id));
  const need=Object.keys(EXTRA).filter(id=>!have.has(id)&&!(id in EX_REC)&&bb.contains([EXTRA[id][0],EXTRA[id][1]])&&!(EXTRA[id][3]&&(EXTRA[id][3]<a||EXTRA[id][3]>z)));
- const fl=['title','id','year','geoLocations','images','imageRights','nonPresenterAuthors','buildings','subjects'].map(f=>'field[]='+f).join('&');
+ const fl=['title','id','year','geoLocations','images','imageRights','nonPresenterAuthors','buildings','subjects','formats'].map(f=>'field[]='+f).join('&');
  const ct=map.getCenter();need.sort((p,q)=>Math.hypot(EXTRA[p][0]-ct.lat,EXTRA[p][1]-ct.lng)-Math.hypot(EXTRA[q][0]-ct.lat,EXTRA[q][1]-ct.lng));const NC=need.slice(0,320),jobs=[];
  for(let i=0;i<NC.length;i+=40)jobs.push(NC.slice(i,i+40));
  await Promise.all(jobs.map(async ch=>{try{const j=await fetch(F.replace('/search','/record')+'?'+ch.map(x=>'id[]='+encodeURIComponent(x)).join('&')+'&'+fl).then(r=>r.json());for(const r of j.records||[])EX_REC[r.id]=r;for(const x of ch)if(!(x in EX_REC))EX_REC[x]=0}catch(_){}}));
