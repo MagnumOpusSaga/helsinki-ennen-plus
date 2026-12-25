@@ -358,7 +358,16 @@ async function addExtra(my){const sl=citySlug(city||'');if(!city||!EX_CITIES.has
  for(const id in EXTRA){const r=EX_REC[id];if(!r||have.has(id))continue;const y=+r.year||0;if(y&&(y<a||y>z))continue;if(!bb.contains([EXTRA[id][0],EXTRA[id][1]]))continue;if(!(r.images&&r.images.length)||BADT.test(r.title||'')||!okRec(r))continue;r._c=[EXTRA[id][0],EXTRA[id][1]];r._prec=EXTRA[id][2]||'otsikosta';r._seeded=1;recs.push(r);n++}
  n+=await addPlaces(my,sl,bb,a,z,have,fl);
  if(n){const cid=recs[cur]&&recs[cur].id;recs.sort((x,y)=>(+x.year||0)-(+y.year||0));if(cid)cur=recs.findIndex(r=>r.id===cid);draw()}}
-const PLACEQ={helsinki:[{q:'Korkeasaari',lat:60.1745,lon:24.9845,dy:.0005,rad:.012,path:[[60.1727,24.9815],[60.1740,24.9838],[60.1751,24.9858],[60.1760,24.9878]],rules:[]}],tampere:[{q:'Pispala',lat:61.5045,lon:23.7000,dy:0.0006,path:[[61.5013,23.7226],[61.5064,23.6981],[61.5084,23.6872],[61.5085,23.6739]],rad:0.03,skip:/Kangasalan Pispala|Kangasala, Pispala|Folk|Sottiisi|Cafe Pispala|Pispalan Tarmo|Hauli pub|Ravintolapäivä|karnevaal|vappu/i,rules:[
+const PLACEQ={helsinki:[{q:'Korkeasaari',lat:60.1745,lon:24.9845,dy:.0006,rad:.012,path:[[60.1752,24.9792],[60.1745,24.9820],[60.1746,24.9839],[60.1741,24.9861],[60.1746,24.9886]],skip:/taustalla Korkeasaari|Katajanokka|Pohjoissatama|Hylkysaari nähtynä|Kruununhaka|Mustikkamaa Korkeasaari|Korkeasaari peli|keksejä/i,rules:[
+[/laituri|lautta|laivaranta|odotuspaviljonki|moottorivene|höyrylaiva|Linjapiirustus/i,60.17515,24.97921],
+[/ravintola|Pukki|tarjoilupaviljonki|ravintolarakennus/i,60.1746,24.9839],
+[/jääkarhu|karhulinna|karhukoppi|karhu/i,60.1746,24.9886],
+[/apina|apinalinna|paviaani/i,60.1740,24.9861],
+[/leijona/i,60.1745,24.9819],
+[/lipunmyynti|portti|sisäänkäynti/i,60.1767,24.9827],
+[/silta/i,60.1783,24.9831],
+[/rehukeittiö|rehu/i,60.1763,24.9852],
+[/kaasutehdas/i,60.1722,24.9893],[/luotsikasarmi|huvivenehalli|rantavaja|työvenehalli/i,60.1709,24.9854]]}],tampere:[{q:'Pispala',lat:61.5045,lon:23.7000,dy:0.0006,path:[[61.5013,23.7226],[61.5064,23.6981],[61.5084,23.6872],[61.5085,23.6739]],rad:0.03,skip:/Kangasalan Pispala|Kangasala, Pispala|Folk|Sottiisi|Cafe Pispala|Pispalan Tarmo|Hauli pub|Ravintolapäivä|karnevaal|vappu/i,rules:[
 [/Saunasaare/i,61.4976,23.6928],[/Tahmelasta|alas Tahmelaan|Tahmelaa Pispalanharjulta|Tahmelasta Pispalanharju/i,61.4967,23.7098],
 [/Santalahdesta|Santalahden|Santalahti/i,61.5030,23.7235],[/Ansiokallio/i,61.4975,23.7270],[/Amurista/i,61.4982,23.7505],
 [/Naistenlahden turvevoima/i,61.5092,23.7767],[/Niemen ranta|Lentävänniemest/i,61.5200,23.6850],[/Ristimäest|Kaarilast/i,61.5030,23.6560],
