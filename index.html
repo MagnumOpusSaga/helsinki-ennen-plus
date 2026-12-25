@@ -408,12 +408,30 @@ async function addPlaces(my,sl,bb,a,z,have,fl){let n=0;
     else continue}
    if(ex){ex._c=c;ex._prec=tag;ex._seeded=1;n++}else{const rr=Object.assign({},r);rr._c=c;rr._prec=tag;rr._seeded=1;recs.push(rr);n++}}}
  return n}
+/* Kaupungin kuvat, joilta puuttuu koordinaatti: haetaan nimellä ja sijoitetaan kaupungin keskustan tienoille (likimääräinen, keltainen) */
+const NF_STEM={Helsinki:'Helsinki|Helsingfors',Espoo:'Espoo|Esbo',Vantaa:'Vantaa|Helsinge',Tampere:'Tampere|Tammerfors',Turku:'Turku|Åbo',Oulu:'Oulu|Uleåborg',Jyväskylä:'Jyväskylä',Lahti:'Lahti|Lahtis',Kuopio:'Kuopio',Pori:'Pori|Björneborg',Vaasa:'Vaasa|Vasa',Joensuu:'Joensuu',Lappeenranta:'Lappeenranta|Villmanstrand',Hämeenlinna:'Hämeenlinna|Tavastehus',Savonlinna:'Savonlinna|Nyslott',Mikkeli:'Mikkeli|S:t Michel',Porvoo:'Porvoo|Borgå',Rauma:'Rauma|Raumo',Kotka:'Kotka',Rovaniemi:'Rovaniemi',Kajaani:'Kajaani|Kajana',Kokkola:'Kokkola|Gamlakarleby',Seinäjoki:'Seinäjoki',Maarianhamina:'Maarianhamina|Mariehamn',Viipuri:'Viipuri|Viborg',Kangasala:'Kangasala',Ylöjärvi:'Ylöjärvi',Nokia:'Nokia',Lempäälä:'Lempäälä|Lembois',Pirkkala:'Pirkkala|Birkala',Valkeakoski:'Valkeakoski',Orivesi:'Orivesi'};
+const NF_DONE=new Set(),NF_REC={};
+async function nameFill(my){const cc=CITIES.find(c=>c[0]===city);if(!cc||!NF_STEM[city])return;
+ const [a,z]=yr||[DEC[dec][0],DEC[dec][1]],T=12;if(recs.length>=T)return;
+ const k=city+'|'+a+'|'+z;
+ if(!NF_DONE.has(k)){NF_DONE.add(k);const rx=new RegExp(NF_STEM[city],'i');
+  const fl=['title','id','year','geoLocations','images','formats','subjects','summary'].map(f=>'field[]='+f).join('&');
+  const base=F+'?type=AllFields&lookfor='+encodeURIComponent(NF_STEM[city].split('|')[0])+'&filter[]=online_boolean:1&filter[]='+encodeURIComponent('format:"0/Image/"')+'&filter[]='+encodeURIComponent(`search_daterange_mv:"[${a} TO ${z}]"`)+'&limit=100&sort=relevance&'+fl;
+  const js=await Promise.all([1,2,3].map(i=>fj(base+'&page='+i,i)));if(my!=seq)return;
+  for(const j of js)for(const r of j.records||[]){if(pt(r))continue;const sub=(r.subjects||[]).map(x=>[].concat(x).join(' ')).join(' ');
+   if(!rx.test(r.title||'')&&!rx.test(sub))continue;if(city==='Nokia'&&/\bOy\b|\bAb\b|kumi|kaapeli|puhelin/i.test((r.title||'')+' '+sub))continue;
+   if(!(r.images&&r.images.length)||BADT.test(r.title||'')||!okRec(r))continue;(NF_REC[k]=NF_REC[k]||[]).push(r)}}
+ const have=new Set(recs.map(r=>r.id));let n=0,i=0;
+ for(const r of NF_REC[k]||[]){if(recs.length>=T)break;if(have.has(r.id))continue;const y=+r.year||0;if(y&&(y<a||y>z))continue;
+  const h=hsh2(r.id),ang=((h&1023)/1023)*6.2832,rad=.002+((h>>10&1023)/1023)*.006;
+  r._c=[cc[1]+rad*Math.cos(ang),cc[2]+rad*2*Math.sin(ang)];r._prec='p';r._seeded=1;recs.push(r);n++;i++}
+ if(n){const cid=recs[cur]&&recs[cur].id;recs.sort((x,y)=>(+x.year||0)-(+y.year||0));if(cid)cur=recs.findIndex(r=>r.id===cid);draw()}}
 async function refine(my){await seedReady;await loadCitySeed(city||'muu');if(my!=seq)return;const ex=addExtra(my);
  let instant=0;
  for(const r of recs){if(r._prec!=='k'&&PHOTO_SEED[r.id]&&(r._prec==='d'||PHOTO_SEED[r.id][2]==='osoite')){const ps=PHOTO_SEED[r.id];r._c=[ps[0],ps[1]];r._prec=ps[2]||'a';if(ps.length>=4)r._deg=ps[3];r._seeded=1;instant++}}
  if(instant>0)draw();
  if(my==seq){const h=recs.filter(r=>r._prec==='d').length;status(`${recs.length-h} kuvaa paikalla`+(h?` (${h} paikannetaan…)`:'')+'. Vihreä = osoite, oranssi = otsikon paikannimi, harmaa = kuvasta päätelty arvaus, punainen = arkiston koordinaatti')}
- await ex;if(my==seq)locateAll(my)}
+ await ex;if(my==seq)await nameFill(my);if(my==seq)locateAll(my)}
 
 /* ===== Paikannuskone: jokainen jaetun arkistopisteen kuva saa oman paikan ===== */
 const sleep=ms=>new Promise(r=>setTimeout(r,ms)),ROADS={};
