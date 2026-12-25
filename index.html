@@ -345,7 +345,7 @@ const dist=(a,b)=>Math.hypot((a[0]-b[0])*111,(a[1]-b[1])*55);
 async function geo(q){if(q in GC)return GC[q];const w=lastNet+350-Date.now();if(w>0)await new Promise(r=>setTimeout(r,w));lastNet=Date.now();
  let v=0;try{const j=await (await fetch('https://photon.komoot.io/api/?limit=1&bbox=24.80,60.10,25.25,60.30&q='+encodeURIComponent(q))).json();const f=j.features&&j.features[0];if(f){const pr=f.properties||{};v=[f.geometry.coordinates[1],f.geometry.coordinates[0],(pr.type==='district'||pr.type==='locality'||pr.type==='city'||pr.type==='state'||pr.type==='county')?1:0]}}catch(_){return null}
  GC[q]=v;try{localStorage.setItem('hep_geo3',JSON.stringify(GC))}catch(_){}return v}
-const EXTRA={},EX_LOADED=new Set(),EX_REC={};const EX_CITIES=new Set(['kangasala','ylojarvi','tampere']);
+const EXTRA={},EX_LOADED=new Set(),EX_REC={};const EX_CITIES=new Set(['kangasala','ylojarvi','tampere','helsinki']);
 async function addExtra(my){const sl=citySlug(city||'');if(!city||!EX_CITIES.has(sl))return;
  if(!EX_LOADED.has(sl)){EX_LOADED.add(sl);try{const r=await fetch('extra/'+sl+'.json');if(r.ok)Object.assign(EXTRA,await r.json())}catch(_){}}
  const bb=map.getBounds().pad(0.2),[a,z]=yr||[DEC[dec][0],DEC[dec][1]],have=new Set(recs.map(r=>r.id));
@@ -358,7 +358,7 @@ async function addExtra(my){const sl=citySlug(city||'');if(!city||!EX_CITIES.has
  for(const id in EXTRA){const r=EX_REC[id];if(!r||have.has(id))continue;const y=+r.year||0;if(y&&(y<a||y>z))continue;if(!bb.contains([EXTRA[id][0],EXTRA[id][1]]))continue;if(!(r.images&&r.images.length)||BADT.test(r.title||'')||!okRec(r))continue;r._c=[EXTRA[id][0],EXTRA[id][1]];r._prec=EXTRA[id][2]||'otsikosta';r._seeded=1;recs.push(r);n++}
  n+=await addPlaces(my,sl,bb,a,z,have,fl);
  if(n){const cid=recs[cur]&&recs[cur].id;recs.sort((x,y)=>(+x.year||0)-(+y.year||0));if(cid)cur=recs.findIndex(r=>r.id===cid);draw()}}
-const PLACEQ={tampere:[{q:'Pispala',lat:61.5045,lon:23.7000,dy:0.0006,path:[[61.5013,23.7226],[61.5064,23.6981],[61.5084,23.6872],[61.5085,23.6739]],rad:0.03,skip:/Kangasalan Pispala|Kangasala, Pispala|Folk|Sottiisi|Cafe Pispala|Pispalan Tarmo|Hauli pub|Ravintolapäivä|karnevaal|vappu/i,rules:[
+const PLACEQ={helsinki:[{q:'Korkeasaari',lat:60.1745,lon:24.9845,dy:.0005,rad:.012,path:[[60.1727,24.9815],[60.1742,24.9840],[60.1755,24.9868],[60.1768,24.9895]],rules:[]}],tampere:[{q:'Pispala',lat:61.5045,lon:23.7000,dy:0.0006,path:[[61.5013,23.7226],[61.5064,23.6981],[61.5084,23.6872],[61.5085,23.6739]],rad:0.03,skip:/Kangasalan Pispala|Kangasala, Pispala|Folk|Sottiisi|Cafe Pispala|Pispalan Tarmo|Hauli pub|Ravintolapäivä|karnevaal|vappu/i,rules:[
 [/Saunasaare/i,61.4976,23.6928],[/Tahmelasta|alas Tahmelaan|Tahmelaa Pispalanharjulta|Tahmelasta Pispalanharju/i,61.4967,23.7098],
 [/Santalahdesta|Santalahden|Santalahti/i,61.5030,23.7235],[/Ansiokallio/i,61.4975,23.7270],[/Amurista/i,61.4982,23.7505],
 [/Naistenlahden turvevoima/i,61.5092,23.7767],[/Niemen ranta|Lentävänniemest/i,61.5200,23.6850],[/Ristimäest|Kaarilast/i,61.5030,23.6560],
@@ -382,16 +382,17 @@ async function addPlaces(my,sl,bb,a,z,have,fl){let n=0;
   if(!PL_DONE.has(k)){PL_DONE.add(k);const base=F+'?type=AllFields&lookfor='+encodeURIComponent('"'+p.q+'"')+'&filter[]=online_boolean:1&filter[]='+encodeURIComponent('format:"0/Image/"')+'&filter[]='+encodeURIComponent(`search_daterange_mv:"[${a} TO ${z}]"`)+'&limit=100&sort=relevance&'+fl;
    const js=await Promise.all([1,2,3,4,5].map(i=>fj(base+'&page='+i,0)));
    for(const j of js)for(const r of j.records||[]){if(!rx.test(r.title||''))continue;EX_REC['pl:'+r.id]=r}}
-  const byId={};recs.forEach(q=>byId[q.id]=q);
+  const byId={};recs.forEach(q=>byId[q.id]=q);const sh={};for(const id in EX_REC){if(id.slice(0,3)!=='pl:')continue;const r=EX_REC[id];if(!r||!rx.test(r.title||''))continue;const c=pt(r);if(c)sh[c.join()]=(sh[c.join()]||0)+1}
   for(const id in EX_REC){if(id.slice(0,3)!=='pl:')continue;const r=EX_REC[id];if(!r||!rx.test(r.title||'')||(p.skip&&p.skip.test(r.title||'')))continue;
    const y=+r.year||0;if(y&&(y<a||y>z))continue;if(!(r.images&&r.images.length)||BADT.test(r.title||'')||!okRec(r))continue;
    const ex=byId[r.id];if(ex&&ex._seeded&&!isGen(ex._c)&&ex._prec!=='d')continue;
    const c0=pt(r);let c,tag;const h=hsh(r.id),u=(h&1023)/1023,v=((h>>10)&1023)/1023-.5;
    const jt=(h2)=>((((h>>h2)&255)/255)-.5)*0.0006;
-   if(c0&&!isGen(c0)&&Math.hypot(c0[0]-p.lat,c0[1]-p.lon)<p.rad){c=c0;tag='f'}
-   else if(c0&&!isGen(c0))continue;
+   if(c0&&!isGen(c0)&&!(sh[c0.join()]>1)&&Math.hypot(c0[0]-p.lat,c0[1]-p.lon)<p.rad){c=c0;tag='f'}
+   else if(c0&&!isGen(c0)&&!(sh[c0.join()]>1))continue;
    else{let m=null;for(const ru of (p.rules||[]))if(ru[0].test(r.title||'')){m=ru;break}
     if(m){c=[m[1]+jt(4),m[2]+jt(12)];tag='otsikosta'}
+    else if(p.path){const P=p.path,t=u*(P.length-1),i=Math.min(P.length-2,Math.floor(t)),f=t-i;c=[P[i][0]+(P[i+1][0]-P[i][0])*f+v*(p.dy||.0004),P[i][1]+(P[i+1][1]-P[i][1])*f+jt(4)];tag='p'}
     else continue}
    if(ex){ex._c=c;ex._prec=tag;ex._seeded=1;n++}else{const rr=Object.assign({},r);rr._c=c;rr._prec=tag;rr._seeded=1;recs.push(rr);n++}}}
  return n}
