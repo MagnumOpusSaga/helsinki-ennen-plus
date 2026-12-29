@@ -17,7 +17,7 @@ async function search(u,inp,init){const db=await load();const q=u.searchParams;
   if(bld&&!((r.b||'').toLowerCase().includes(bld)))continue;
   if(words.length&&!words.every(w=>r._w.includes(w)))continue;
   out.push(r)}
- if(!out.length&&!(window.__noLive)){try{const r=await _f(inp,init);if(r.ok)return r}catch(e){}}
+ if(!out.length&&!(window.__noLive)&&!(!env&&/"/.test(q.get('lookfor')||''))){try{const r=await _f(inp,init);if(r.ok)return r}catch(e){}}
  const lim=Math.min(+q.get('limit')||20,100),pg=+q.get('page')||1;
  return ans({resultCount:out.length,records:out.slice((pg-1)*lim,pg*lim).map(rec),status:'OK'})}
 async function record(u){const db=await load();const ids=u.searchParams.getAll('id[]').concat(u.searchParams.getAll('id'));const set=new Set(ids);
