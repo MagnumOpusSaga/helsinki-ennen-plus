@@ -2,7 +2,7 @@
 (function(){
 const _f=window.fetch.bind(window);let DB=null,P=null;
 function load(){return P||(P=_f('data/records.json').then(r=>r.ok?r.json():[]).catch(()=>[]).then(a=>{DB=a;for(const r of DB){r._y=parseInt(r.y,10)||0;r._w=((r.t||'')+' '+(r.a||'')+' '+(r.s||[]).join(' ')).toLowerCase()}return DB}))}
-function rec(r){return{id:r.id,title:r.t,year:r.y,geoLocations:['POINT ('+r.lo+' '+r.la+')'],images:['LOCAL:data/t/'+r.f],imageRights:{copyright:r.c||''},nonPresenterAuthors:r.a?r.a.split('; ').map(n=>({name:n})):[],buildings:r.b?r.b.split(' / ').map(n=>({translated:n,value:n})):[],subjects:(r.s||[]).map(x=>[x]),formats:[{translated:'Kuva'}]}}
+function rec(r){return{id:r.id,title:r.t,year:r.y,geoLocations:(r.la!=null&&r.lo!=null)?['POINT ('+r.lo+' '+r.la+')']:[],images:['LOCAL:data/t/'+r.f],imageRights:{copyright:r.c||''},nonPresenterAuthors:r.a?r.a.split('; ').map(n=>({name:n})):[],buildings:r.b?r.b.split(' / ').map(n=>({translated:n,value:n})):[],subjects:(r.s||[]).map(x=>[x]),formats:[{translated:'Kuva'}]}}
 function ans(o){return new Response(JSON.stringify(o),{status:200,headers:{'content-type':'application/json'}})}
 async function search(u,inp,init){const db=await load();const q=u.searchParams;
  let lk=(q.get('lookfor')||'').replace(/"/g,' ').toLowerCase().trim();const words=lk?lk.split(/\s+/):[];
